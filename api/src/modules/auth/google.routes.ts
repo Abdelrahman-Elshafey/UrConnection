@@ -3,6 +3,7 @@ import { Router, type Response } from "express";
 import { config } from "../../config";
 import { safeNextPath } from "../../lib/nextPath";
 import { limitRequests, MINUTE } from "../../lib/rateLimit";
+import type { Storage } from "../../lib/storage";
 import { clearGoogleOAuthCookie, readGoogleOAuthCookie, setGoogleOAuthCookie } from "./cookies";
 import type { GoogleOAuth } from "./google";
 import type { OAuthAccountsRepository } from "./oauthAccounts.repository";
@@ -15,6 +16,8 @@ export interface GoogleDeps {
   oauthAccounts: OAuthAccountsRepository;
   /** null when GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET aren't set: the routes then say so. */
   google: GoogleOAuth | null;
+  /** To delete the picture of an unproven account that Google's sign-in takes over. */
+  storage: Storage;
 }
 
 /**
@@ -26,7 +29,7 @@ export interface GoogleDeps {
  * so every outcome is a redirect: to the site on success, /login?error=<code> otherwise.
  * See google.ts for the whole flow.
  */
-export function googleRouter({ sessions, oauthAccounts, google }: GoogleDeps): Router {
+export function googleRouter({ sessions, oauthAccounts, google, storage }: GoogleDeps): Router {
   const router = Router();
 
   const site = new URL(config.APP_ORIGIN).origin;
@@ -85,8 +88,12 @@ export function googleRouter({ sessions, oauthAccounts, google }: GoogleDeps): R
       // create a Google account claiming someone else's address and take over their account here.
       if (!profile.emailVerified) return toLogin(res, "google_unverified", next);
 
-      const { userId, outcome } = await oauthAccounts.signInWithGoogle(profile);
+      const { userId, outcome, removedAvatarKey } = await oauthAccounts.signInWithGoogle(profile);
       req.log.info({ userId, outcome }, "google sign-in");
+      // After the transaction: a storage failure only leaves an unused file, never a broken sign-in.
+      if (removedAvatarKey) {
+        await storage.delete(removedAvatarKey).catch((err) => req.log.warn({ err, key: removedAvatarKey }, "could not delete old avatar object"));
+      }
       await startSession(sessions, req, res, userId);
       res.redirect(`${site}${next ?? "/"}`);
     } catch (err) {

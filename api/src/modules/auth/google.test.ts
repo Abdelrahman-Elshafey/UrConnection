@@ -1,7 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../../app";
-import { fakeDeps, fakeGoogle, googleProfile } from "../../test/fakes";
+import { fakeDeps, fakeGoogle, fakeStorage, googleProfile } from "../../test/fakes";
 import type { GoogleProfile } from "./google";
 import { parseGoogleClaims } from "./google";
 
@@ -13,21 +13,26 @@ import { parseGoogleClaims } from "./google";
 const SITE = "http://localhost:5173";
 const CLIENT_ID = "client-123.apps.googleusercontent.com";
 
-function makeApp(profiles: Record<string, GoogleProfile> = { "good-code": googleProfile() }) {
+/** `removedAvatarKey`: pretend the sign-in took over an unproven account that had this picture. */
+function makeApp(profiles: Record<string, GoogleProfile> = { "good-code": googleProfile() }, { removedAvatarKey }: { removedAvatarKey?: string } = {}) {
   const { google, exchanges } = fakeGoogle(profiles);
   const signIns: GoogleProfile[] = [];
+  const files = fakeStorage();
   const base = fakeDeps();
   const app = createApp({
     ...base,
     google,
+    storage: files.storage,
     oauthAccounts: {
       signInWithGoogle: async (profile) => {
         signIns.push(profile);
-        return { userId: "01a1216e-ee83-7d76-bab2-04817f136800", outcome: "created" };
+        return removedAvatarKey
+          ? { userId: "01a1216e-ee83-7d76-bab2-04817f136800", outcome: "linked_unverified", removedAvatarKey }
+          : { userId: "01a1216e-ee83-7d76-bab2-04817f136800", outcome: "created" };
       },
     },
   });
-  return { agent: request.agent(app), exchanges, signIns };
+  return { agent: request.agent(app), exchanges, signIns, files };
 }
 
 /** Starts a sign-in like a browser would: the agent keeps the cookie, we keep `state`. */
@@ -178,5 +183,15 @@ describe("GET /api/auth/google/callback", () => {
     const res = await agent.get("/api/auth/google/callback").query({ code: "bad-code", state });
     expect(res.headers.location).toBe(`${SITE}/login?error=google_failed`);
     expect((res.headers["set-cookie"] as unknown as string[]).some((c) => c.startsWith("sid="))).toBe(false);
+  });
+
+  it("deletes the picture of an unproven account it took over (pre-hijack defence)", async () => {
+    const key = "avatars/01a1216e-ee83-7d76-bab2-04817f136800/planted.webp";
+    const { agent, files } = makeApp(undefined, { removedAvatarKey: key });
+    await files.storage.put(key, Buffer.from("x"), { contentType: "image/webp", cacheControl: "no-store" });
+    const { state } = await start(agent);
+    const res = await agent.get("/api/auth/google/callback").query({ code: "good-code", state });
+    expect(res.headers.location).toBe(`${SITE}/`);
+    expect(files.objects.has(key)).toBe(false);
   });
 });

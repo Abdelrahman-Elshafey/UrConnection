@@ -2,7 +2,7 @@ import { meResponseSchema } from "@urconnections/shared";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../app";
-import { fakeDeps, fakeGoogle, googleProfile } from "../../test/fakes";
+import { fakeDeps, fakeGoogle, fakeStorage, googleProfile } from "../../test/fakes";
 import { createTestDb } from "../../test/testDb";
 import { createUsersRepository } from "../users/users.repository";
 import type { GoogleProfile } from "./google";
@@ -17,6 +17,9 @@ const { db, reset, truncate } = createTestDb();
 const ORIGIN = "http://localhost:5173";
 const PASSWORD = "Str0ng!pass";
 
+/** One fake file storage for the whole file: tests check which avatar objects remain. */
+const files = fakeStorage();
+
 /** Every test signs in with the code "code"; `profile` decides who Google says it is. */
 function makeApp(profile: GoogleProfile = googleProfile()) {
   return createApp(
@@ -25,6 +28,7 @@ function makeApp(profile: GoogleProfile = googleProfile()) {
       sessions: createSessionsRepository(db),
       oauthAccounts: createOAuthAccountsRepository(db),
       google: fakeGoogle({ code: profile }).google,
+      storage: files.storage,
     }),
   );
 }
@@ -123,6 +127,24 @@ describe("Google sign-in", () => {
     expect((await me(owner))?.email_verified).toBe(true);
     expect(await me(attacker.agent)).toBeNull(); // the attacker's session is gone
     expect((await passwordLogin("ana@gmail.com")).status).toBe(401); // and so is their password
+  });
+
+  it("pre-hijack defence: the unproven account's profile and picture are wiped too", async () => {
+    // The attacker filled in a profile and uploaded a picture before the owner showed up.
+    const attacker = await registerWithPassword("ana@gmail.com");
+    const avatarKey = `avatars/${attacker.userId}/planted.webp`;
+    await files.storage.put(avatarKey, Buffer.from("x"), { contentType: "image/webp", cacheControl: "no-store" });
+    await db
+      .updateTable("users")
+      .set({ display_name: "Not Ana", phone: "+1 555 0100", country: "Italy", city: "Rome", avatar_key: avatarKey })
+      .where("id", "=", attacker.userId)
+      .execute();
+
+    const owner = request.agent(makeApp());
+    await signInWithGoogle(owner);
+
+    expect(await me(owner)).toMatchObject({ display_name: "Ana Google", phone: "", country: "", city: "", avatar_url: null });
+    expect(files.objects.has(avatarKey)).toBe(false); // the planted file is deleted from storage
   });
 
   it("rotates the session: a session cookie from before sign-in stops working", async () => {
