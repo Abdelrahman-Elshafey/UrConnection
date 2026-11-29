@@ -70,8 +70,9 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 onSearch(searchRef.current?.value ?? "");
               }}
               // items-stretch + overflow-hidden: the button is exactly as tall as the bar and its
-              // round end is the bar's round end.
-              className="group/bar flex w-full items-stretch overflow-hidden rounded-full border border-black/5 bg-white pl-6 shadow-lg shadow-black/5 transition focus-within:ring-4 focus-within:ring-accent/25 dark:border-white/10 dark:bg-raised-dark"
+              // round end is the bar's round end. No border in light mode, only the soft shadow; in dark
+              // mode a faint edge, or the dark bar would melt into the dark page.
+              className="group/bar flex w-full items-stretch overflow-hidden rounded-full bg-white pl-6 shadow-lg shadow-black/5 transition focus-within:ring-4 focus-within:ring-accent/25 dark:border dark:border-white/10 dark:bg-raised-dark"
             >
               <input
                 key={filters.query}
@@ -80,7 +81,9 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 aria-label={t("groups.filters.searchLabel")}
                 placeholder={t("groups.filters.searchPlaceholder")}
                 defaultValue={filters.query}
-                className="w-full min-w-0 flex-1 bg-transparent py-4 text-lg font-medium text-ink outline-none placeholder:font-normal placeholder:text-gray-500 focus:placeholder:text-transparent dark:text-ink-dark md:text-xl"
+                // [&::-webkit-search-cancel-button]: hides the browser's own ✕ (Chrome, Edge, Safari)
+                // that type="search" adds; the field stays a search field for screen readers.
+                className="w-full min-w-0 flex-1 bg-transparent py-4 [&::-webkit-search-cancel-button]:appearance-none text-lg font-medium text-ink outline-none placeholder:font-normal placeholder:text-gray-500 focus:placeholder:text-transparent dark:text-ink-dark md:text-xl"
               />
               {/* The hero's main action, so the blue one: a round icon button, the full height of
                   the bar, lit from above (a top-to-bottom gradient and a 1px top highlight). On
