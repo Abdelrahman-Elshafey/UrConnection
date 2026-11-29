@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { createBrowserRouter, redirect, RouterProvider, type LoaderFunctionArgs } from "react-router";
+import { createBrowserRouter, redirect, RouterProvider, type LoaderFunctionArgs, type RouterNavigateOptions, type To } from "react-router";
 import MainLayout from "./components/layout/MainLayout";
 import RootLayout from "./components/layout/RootLayout";
 import RouteError from "./components/layout/RouteError";
@@ -85,6 +85,29 @@ const router = createBrowserRouter([
     ],
   },
 ]);
+
+/**
+ * Smooth page changes (View Transitions API). With `viewTransition`, React Router keeps the
+ * old page on screen until the new one is ready, then lets the browser cross-fade between
+ * a picture of each (styled in index.css). The page swap, the scroll back to the top and a
+ * change of height all happen hidden under that fade, so nothing visibly jumps.
+ *
+ * Every <Link>, <ButtonLink> and navigate() goes through router.navigate, so turning it on
+ * here covers them all instead of adding viewTransition to each one. Only when the *page*
+ * (the pathname) changes: filter changes on the home page only change ?search params, and
+ * fading the whole page on every keystroke in the search box would feel slow. An explicit
+ * `viewTransition: false` still wins. Browsers without the API just switch pages as before.
+ */
+const navigateNow = router.navigate.bind(router);
+const changesPage = (to: To) => {
+  const pathname = typeof to === "string" ? new URL(to, window.location.href).pathname : to.pathname;
+  return pathname !== undefined && pathname !== window.location.pathname;
+};
+router.navigate = ((to: To | number | null, options?: RouterNavigateOptions) =>
+  typeof to === "number"
+    ? navigateNow(to) // navigate(-1): React Router replays the transition of that step by itself
+    : // `??`, not a spread default: <Link> always sends viewTransition, as undefined when unset.
+      navigateNow(to, { ...options, viewTransition: options?.viewTransition ?? (to !== null && changesPage(to)) })) as typeof router.navigate;
 
 export default function App() {
   return <RouterProvider router={router} />;

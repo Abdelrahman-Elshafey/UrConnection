@@ -92,3 +92,38 @@
 @media (prefers-reduced-motion: reduce) {
   .nav-progress { animation: none; opacity: 1; transform: scaleX(0.6); }
 }
+
+/* Page changes (View Transitions, turned on for every navigation in App.tsx). During the
+   change the browser shows two pictures, the old page (::view-transition-old) and the new
+   one (::view-transition-new), and animates them like normal elements. "root" is the whole
+   page: the old one fades out quickly, the new one fades in while rising a few pixels (the
+   same motion as .animate-fade-in). Pictures, not live elements: no layout work, so it
+   stays smooth on slow phones. */
+@keyframes page-out {
+  to { opacity: 0; }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+::view-transition-old(root) {
+  animation: page-out 150ms ease-out both;
+}
+::view-transition-new(root) {
+  animation: page-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) 50ms both;
+}
+
+/* The navbar gets its own picture (view-transition-name on <nav>, Navbar.tsx), so it stays
+   put while the page under it changes, instead of fading out and back in with everything
+   else. Between pages that both have it, the browser simply keeps it in place. */
+::view-transition-group(site-nav) {
+  animation-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
