@@ -10,42 +10,62 @@ Build pages from the UI kit in `web/src/components/ui`; colors are the `@theme` 
 
 ## 1. Design philosophy
 - **Minimalism as quality**: whitespace is an active design element. Every element needs a clear purpose.
-- **Band structure**: pages are built from full-width horizontal sections (bands) that alternate background
-  (white / light gray `#f5f5f7` in light mode; black / deep gray `#1d1d1f` in dark mode) to separate content.
+- **Glass, not grey bands**: surfaces (cards, panels, the group header, fields, filters, the footer) are
+  translucent "frosted glass" (`glass` / `glassPanel` in `components/ui/glass.ts`) over a soft, fixed blue/violet
+  page glow (`PageGlow`). Sections are separated by hairlines and space, not by solid grey blocks.
+- **One clear action per screen**: the blue accent marks it; everything else is outline or black.
 
 ## 2. Typography
 - **Font**: Inter (self-hosted via `@fontsource-variable/inter`) everywhere.
-- **Display headlines**: very large (`text-5xl` to `text-8xl`), black weight, tight tracking (`PageHero`).
+- **Display headlines**: large (`text-5xl` to `text-8xl`), black weight, tight tracking (`PageHero`). Pages where
+  you came to fill in a form use the smaller one-line `PageHero size="task"`. On the home page the first row of
+  groups must still show on a laptop's first screen.
 - **Subheadings**: smaller, medium weight, directly under the headline.
 - **Body copy**: short, with generous line height.
-- **Contrast**: black on white, white on black. Muted gray only for secondary text (labels, hints, footer).
+- **Contrast, easy on the eyes**: text is near-black `#1d1d1f` / near-white `#f5f5f7` (`text-ink` /
+  `dark:text-ink-dark`), never pure black or white. Muted text is gray-500 (dark: gray-400), about 4.8:1;
+  placeholders gray-500 in a lighter weight. Labels are sentence case; tiny spaced capitals only for small tags.
+- **Weights**: bold for headings and buttons; typed text in fields is medium weight.
 
 ## 3. Components
 - **Navigation**: sticky at the top with a backdrop blur, semi-transparent white (light) or deep gray (dark).
   Logo, account links (Sign In / Profile / Sign Out) and the "Create Group" button.
-- **Home hero**: search-centric. A large search input ("Find your group by interest") and a headline.
-- **Filter bar**: sticky under the nav: Country, City, Platform selects and topic pills.
-- **Group grid**: responsive 1–4 columns of group cards.
-- **Group card**: topic tag, platform badge, title, short description, location (City, Country), and a clear
-  primary action ("Connect now") plus "View Details". Owners also see Edit / Delete.
-- **Footer**: dark, multi-column links (Explore, Account) and the copyright line.
+- **Home hero**: search-centric and compact: headline, a short plain-language intro, and the search bar
+  ("Search groups…") whose round icon button widens to show "Search" on hover, focus or while typing.
+- **Filter bar**: under the hero, scrolls away with the page (not sticky): Country, City, Platform dropdowns
+  (glass pills of equal width, no arrows) and topic pills (one swipeable row on phones).
+- **Dropdowns**: always `GlassSelect`: a frosted-glass list in every browser, with full keyboard support.
+- **Group grid**: responsive 1–4 columns of group cards (full width on phones); 20 per page, "Load more".
+- **Group card**: glass; topic tag, platform badge, title (the link to the details; the whole card is
+  clickable), short description, one blue "Connect now" with the platform icon, location. Owners also see
+  Edit / Delete (44px tap targets).
+- **Footer**: compact (about 110px on a laptop): logo, links, language picker in one row, copyright below;
+  frosted glass.
 
 ## 4. Color and motion
 - **One accent color**, `#0071e3` (`bg-accent`), used sparingly for primary actions and highlights.
   It must stay readable in both themes.
-- **Motion**: subtle and fast: fades, small scale on hover, smooth color transitions. Use `transition`
-  (not `transition-all`) and keep blur light, for performance.
+- **Motion**: subtle and eased, never sharp: hovers and selections 300 ms `ease-out`; cards lift a few pixels
+  (no scaling: it blurs text); page changes cross-fade (View Transitions); same-page links glide to the top;
+  cards fade up as they scroll into view. Animate only opacity and translate, use `transition` (not
+  `transition-all`), keep blur light, and respect `prefers-reduced-motion`.
+- **Spacing**: page and section spacing on the steps 16 / 24 / 40 / 64 px.
+- **Cursor**: everything clickable shows the pointer; disabled controls "not allowed".
 
 ## 5. Dark mode
 - Follows the system setting (`prefers-color-scheme`, Tailwind `dark:`). *Planned (audit R7):* a manual toggle.
-- A color-space shift, not an inversion: white → black for main backgrounds, `#f5f5f7` → `#1d1d1f` for
-  alternating or nested sections. Elevated surfaces get slightly lighter grays, never black on black.
-- Text flips to white; long body text may use off-white `#f5f5f7`.
+- A color-space shift, not an inversion: the page background is a very dark grey `#0b0b0c` (`canvas-dark`,
+  not pure black: white text on #000 seems to glow); glass surfaces are a faint white tint with a thin light
+  border. Elevated surfaces get slightly lighter, never black on black.
+- Text flips to near-white `#f5f5f7` (`ink-dark`).
 - Shadows are rare. In dark mode, show elevation with lighter borders or a subtle glow, not black shadows.
 
 ## 6. User experience
-- **Zero friction**: the home page pre-selects the visitor's country/city (IP location) on a first visit,
-  so local groups show at once. Filters live in the URL, so results can be shared and bookmarked.
+- **Zero friction, with consent**: the home page asks once before detecting the visitor's country/city
+  (IP location via ipapi.co); with a yes, local groups show at once. Filters live in the URL, so results can be
+  shared and bookmarked.
+- **Plain, honest words**: "Newest groups", "20+ groups found", "All countries", "Create group"; no jargon
+  ("premium", "network", "discovery parameters").
 - **Action-oriented**: every card has one clear primary action, keeping discovery-to-joining short.
 - **Accessible by default**: labels linked to inputs, `aria-pressed` on toggles, text at least 11–12px,
   focus visible, native `<dialog>` for confirmations.
