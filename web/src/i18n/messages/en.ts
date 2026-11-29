@@ -100,6 +100,10 @@ export const en = {
       available_one: "{count} group available in your network",
       available_other: "{count} groups available in your network",
       detecting: "Detecting Location",
+      // Asked once before location detection (it sends the visitor's IP address to ipapi.co).
+      locationQuestion: "Show groups near you? We would estimate your country and city from your IP address, using the service ipapi.co.",
+      locationAccept: "Use my location",
+      locationDecline: "No thanks",
       clearAll: "Clear all",
       retry: "Retry Connection",
       emptyTitle: "No groups found.",

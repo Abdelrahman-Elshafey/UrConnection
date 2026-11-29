@@ -1,5 +1,6 @@
 import { isTopic, type Group } from "@urconnections/shared";
 import { useRef, useState } from "react";
+import { FiMapPin } from "react-icons/fi";
 import { Button } from "../../../components/ui/Button";
 import { PageSpinner } from "../../../components/ui/Spinner";
 import { useErrorText } from "../../../i18n/errors";
@@ -14,7 +15,7 @@ import GroupCard from "./GroupCard";
 /** The home page: search, filters, and the matching groups ("Load more" for the next page). */
 export default function GroupList() {
   // Filters live in the URL (useGroupFilters); the API does the filtering (useGroups).
-  const { filters, apiParams, setFilter, clearFilters, hasActiveFilters, isDetecting } = useGroupFilters();
+  const { filters, apiParams, setFilter, clearFilters, hasActiveFilters, isDetecting, askLocation, answerLocation } = useGroupFilters();
   const { groups, data, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useGroups(apiParams);
   const [toDelete, setToDelete] = useState<Group | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -75,6 +76,26 @@ export default function GroupList() {
             )}
           </div>
         </div>
+
+        {/* Location detection sends the visitor's IP address to ipapi.co: ask first (useGroupFilters). */}
+        {askLocation && (
+          <section
+            className="animate-fade-in mx-2 mb-12 flex flex-col items-start gap-6 rounded-[32px] bg-surface p-6 dark:bg-raised-dark md:flex-row md:items-center md:justify-between md:p-8"
+          >
+            <p className="flex items-start gap-4 text-sm font-medium leading-relaxed text-gray-600 dark:text-gray-300 md:text-base">
+              <FiMapPin aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+              {t("groups.list.locationQuestion")}
+            </p>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <Button size="sm" onClick={() => answerLocation(true)}>
+                {t("groups.list.locationAccept")}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => answerLocation(false)}>
+                {t("groups.list.locationDecline")}
+              </Button>
+            </div>
+          </section>
+        )}
 
         {listFailed ? (
           <div className="mx-auto w-full max-w-2xl rounded-[40px] bg-surface p-12 text-center dark:bg-raised-dark">

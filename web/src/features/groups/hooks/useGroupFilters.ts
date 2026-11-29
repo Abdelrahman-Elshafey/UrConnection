@@ -1,8 +1,9 @@
 import { isPlatformKey, isTopic, type GroupFilters } from "@urconnections/shared";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { readLocationConsent, saveLocationConsent, type LocationConsent } from "../utils/locationConsent";
 import { readSavedSearch, saveSearch } from "../utils/savedSearch";
-import { useUserLocation } from "./useUserLocation";
+import { forgetSavedLocation, useUserLocation } from "./useUserLocation";
 
 /** What the filter bar shows. Empty string = "no filter"; topic "All" = no topic filter. */
 export interface HomeFilters {
@@ -24,13 +25,18 @@ export type FilterKey = keyof HomeFilters;
  * On a visit to "/" without filters, exactly one of these happens:
  *   1. a saved search exists for this tab → restore it (e.g. after clicking the logo)
  *   2. the user cleared the filters before (saved "") → stay on "all groups"
- *   3. first visit → pre-select the user's country/city once their location is known
+ *   3. first visit → pre-select the user's country/city once their location is known,
+ *      but only with the visitor's consent: detecting sends their IP address to ipapi.co.
+ *      Not asked yet → `askLocation` is true and the page shows the question (GroupList).
  */
 export function useGroupFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   // Case 3 below is the only one that uses the location, so only then is it looked up.
   const needsLocation = searchParams.toString() === "" && readSavedSearch() === null;
-  const { country: detectedCountry, city: detectedCity, isDetecting } = useUserLocation(needsLocation);
+  const [consent, setConsent] = useState<LocationConsent | null>(readLocationConsent);
+  const { country: detectedCountry, city: detectedCity, isDetecting } = useUserLocation(needsLocation && consent === "yes");
+  /** The question is shown only when its answer would be used right now. */
+  const askLocation = needsLocation && consent === null;
   const initialized = useRef(false);
 
   const filters: HomeFilters = {
@@ -73,6 +79,14 @@ export function useGroupFilters() {
 
   const clearFilters = () => writeUrl(new URLSearchParams());
 
+  /** The visitor's answer to "show groups near you?". Remembered; "no" also drops a cached location. */
+  const answerLocation = (yes: boolean) => {
+    const answer: LocationConsent = yes ? "yes" : "no";
+    if (!yes) forgetSavedLocation();
+    saveLocationConsent(answer);
+    setConsent(answer);
+  };
+
   // Runs once per visit, as soon as there is enough information to decide (see the list above).
   useEffect(() => {
     if (initialized.current) return;
@@ -91,6 +105,7 @@ export function useGroupFilters() {
       return;
     }
 
+    if (consent === null) return; // the question is open: wait for the answer (it reruns this)
     if (isDetecting) return; // wait for the location, then this effect runs again
     initialized.current = true;
     if (detectedCountry) {
@@ -100,9 +115,9 @@ export function useGroupFilters() {
     }
     // searchParams/writeUrl change on every render; the ref makes this run its logic once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDetecting, detectedCountry, detectedCity]);
+  }, [consent, isDetecting, detectedCountry, detectedCity]);
 
   const hasActiveFilters = Object.keys(apiParams).length > 0;
 
-  return { filters, apiParams, setFilter, clearFilters, hasActiveFilters, isDetecting };
+  return { filters, apiParams, setFilter, clearFilters, hasActiveFilters, isDetecting, askLocation, answerLocation };
 }
