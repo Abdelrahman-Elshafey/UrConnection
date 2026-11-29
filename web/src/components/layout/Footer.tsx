@@ -4,14 +4,19 @@ import { useSignOut, useUser } from "../../features/auth/hooks/useUser";
 import { useT } from "../../i18n/i18n";
 import LanguageSelect from "./LanguageSelect";
 
-const linkClass = "text-xs text-gray-400 transition-colors hover:text-white md:text-sm";
+/*
+ * Look: a frosted, see-through band in the site's grey (Apple-style), not a solid block.
+ * Colors are chosen for contrast on that band: gray-600 on light grey and gray-400 on the
+ * dark band are both about 7:1 (WCAG AA asks for 4.5:1), black/white for the headings.
+ */
+const linkClass = "text-xs text-gray-600 transition-colors hover:text-black dark:text-gray-400 dark:hover:text-white md:text-sm";
 
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     // mx-2 on phones: with mx-4 the three columns were wider than a phone screen.
     <div className="mx-2 text-center md:mx-4">
-      <h2 className="mb-6 text-xs font-bold uppercase tracking-widest text-white md:text-sm">{title}</h2>
-      <ul className="space-y-3">{children}</ul>
+      <h2 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-black dark:text-white">{title}</h2>
+      <ul className="space-y-2">{children}</ul>
     </div>
   );
 }
@@ -22,9 +27,11 @@ export default function Footer() {
   const { t } = useT();
 
   return (
-    <footer className="w-full bg-black px-2 pb-5 pt-20 transition-colors duration-200 dark:bg-raised-dark">
+    // bg-…/70 + backdrop-blur: translucent glass over the page's own background. The hairline
+    // on top separates it from the content without a heavy color change.
+    <footer className="w-full border-t border-black/5 bg-surface/70 px-2 pb-4 pt-10 backdrop-blur-xl transition-colors duration-200 dark:border-white/10 dark:bg-raised-dark/60">
       <div className="mx-auto max-w-7xl">
-        <div className="flex justify-around">
+        <div className="flex items-start justify-around">
           <Column title={t("footer.explore")}>
             <li>
               <Link to="/" className={linkClass}>
@@ -38,11 +45,11 @@ export default function Footer() {
             </li>
           </Column>
 
-          <div className="relative bottom-10 text-center">
-            <Link to="/" className="mb-6 block text-2xl font-extrabold text-white sm:text-3xl md:text-5xl lg:text-6xl">
+          <div className="text-center">
+            <Link to="/" className="mb-2 block text-xl font-extrabold tracking-tighter text-black transition-opacity hover:opacity-70 dark:text-white sm:text-2xl md:text-3xl">
               UrConnections
             </Link>
-            <p className="mx-auto max-w-xs text-xs leading-relaxed text-gray-400 md:text-sm">
+            <p className="mx-auto max-w-xs text-xs leading-relaxed text-gray-600 dark:text-gray-400">
               {t("footer.tagline")}
             </p>
           </div>
@@ -78,8 +85,8 @@ export default function Footer() {
           </Column>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-3 md:flex-row">
-          <p className="text-xs text-gray-400 dark:text-gray-500">{t("footer.copyright", { year: 2026 })}</p>
+        <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-black/5 pt-4 dark:border-white/10 md:flex-row">
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t("footer.copyright", { year: 2026 })}</p>
           <LanguageSelect />
         </div>
       </div>

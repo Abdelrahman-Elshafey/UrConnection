@@ -19,7 +19,7 @@ interface FilterBarProps {
   onSearch: (query: string) => void;
 }
 
-/** A compact select for the sticky bar. Each one needs an aria-label: there's no visible label (audit A2). */
+/** A compact select for the filter bar. Each one needs an aria-label: there's no visible label (audit A2). */
 function FilterSelect({ className, ...props }: ComponentProps<"select"> & { "aria-label": string }) {
   return (
     <select
@@ -79,8 +79,9 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
         </div>
       </section>
 
-      {/* Sticky filter bar under the nav */}
-      <div className="sticky top-(--nav-height) z-40 border-b border-gray-100 bg-white/80 px-6 py-4 backdrop-blur-md transition-colors duration-200 dark:border-raised-dark dark:bg-black/80">
+      {/* Filter bar under the hero. Not sticky: it scrolls away with the page, so the cards
+          get the whole screen; the navbar alone stays on top. */}
+      <div className="border-b border-gray-100 bg-white px-6 py-4 transition-colors duration-200 dark:border-raised-dark dark:bg-black">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-3">
           <FilterSelect aria-label={t("fields.country")} value={filters.country} onChange={(e) => onChange("country", e.target.value)}>
             <option value="">{t("groups.filters.global")}</option>

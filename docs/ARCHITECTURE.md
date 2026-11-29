@@ -188,7 +188,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         utils/locationConsent.ts      # read/saveLocationConsent(): "yes" | "no" | null (not asked) in localStorage "locationConsent"
         utils/savedSearch.ts          # read/save/clearSavedSearch(): last home search per tab ("" = user cleared filters)
         components/GroupList.tsx      # home page: FilterBar + server-filtered grid + Load more; error box only when nothing loaded; owns the DeleteGroupDialog
-        components/FilterBar.tsx      # hero + <search> form + sticky selects (aria-labels) + topic pills (aria-pressed); props: filters, onChange, onSearch
+        components/FilterBar.tsx      # hero + <search> form + filter selects (aria-labels; the bar scrolls with the page, not sticky) + topic pills (aria-pressed); props: filters, onChange, onSearch
         components/GroupCard.tsx      # card: badges, Connect / View Details; owner sees Edit + Delete (onDelete prop, no mutation per card)
         components/GroupDetail.tsx    # /groups/:groupId; owner sees Edit Group / Delete Group; 404 → Not Found, other errors → RouteError
         components/DeleteGroupDialog.tsx  # ConfirmDialog + useDeleteGroup + toast; opened with a group, null = closed

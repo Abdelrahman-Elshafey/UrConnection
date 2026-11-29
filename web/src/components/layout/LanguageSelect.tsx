@@ -3,7 +3,7 @@ import { switchLocale, useT } from "../../i18n/i18n";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n/locales";
 
 interface LanguageSelectProps {
-  /** "footer": small text on the black footer. "menu": a labelled field in the phone menu. (The navbar uses LanguageMenu.) */
+  /** "footer": small text styled like the footer's links. "menu": a labelled field in the phone menu. (The navbar uses LanguageMenu.) */
   variant?: "footer" | "menu";
 }
 
@@ -44,9 +44,9 @@ export default function LanguageSelect({ variant = "footer" }: LanguageSelectPro
       aria-label={t("footer.language")}
       value={locale}
       onChange={onChange}
-      className="cursor-pointer bg-transparent text-xs text-gray-400 outline-none transition-colors hover:text-white focus-visible:text-white dark:text-gray-500"
+      className="cursor-pointer bg-transparent text-xs text-gray-600 outline-none transition-colors hover:text-black focus-visible:text-black dark:text-gray-400 dark:hover:text-white dark:focus-visible:text-white"
     >
-      {options("bg-black text-white")}
+      {options("bg-white text-black dark:bg-raised-dark dark:text-white")}
     </select>
   );
 }

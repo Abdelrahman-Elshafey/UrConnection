@@ -22,7 +22,7 @@
 @layer base {
   :root {
     color-scheme: light dark;
-    /* Shared by the sticky nav (MainLayout) and the sticky filter bar (FilterBar) */
+    /* Height of the sticky nav (Navbar), shared with the phone menu's header (MobileMenu) */
     --nav-height: 4rem;
   }
 
