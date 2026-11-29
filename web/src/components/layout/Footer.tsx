@@ -12,7 +12,7 @@ import LanguageSelect from "./LanguageSelect";
  * logo) and links in gray-600 / gray-400, about 7:1 contrast in both themes (WCAG AA asks
  * for 4.5:1). Hover brings a link to full strength.
  */
-const linkClass = "text-sm text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white";
+const linkClass = "text-sm text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-ink-dark";
 
 export default function Footer() {
   const { data: user } = useUser();

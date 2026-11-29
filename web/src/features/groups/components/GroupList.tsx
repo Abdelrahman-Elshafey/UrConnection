@@ -43,12 +43,12 @@ export default function GroupList() {
       />
 
       <div ref={resultsRef} className="mx-auto max-w-350 scroll-mt-24 px-6 py-10">
-        <div className="mb-16 flex flex-col justify-between gap-8 px-2 md:flex-row md:items-end">
+        <div className="mb-10 flex flex-col justify-between gap-6 px-2 md:flex-row md:items-end">
           <div className="ml-4">
-            <h2 className="mb-4 text-4xl font-black tracking-tighter text-black dark:text-white md:text-5xl">
+            <h2 className="mb-2 text-4xl font-black tracking-tighter text-ink dark:text-ink-dark md:text-5xl">
               {isTopic(filters.topic) ? t("groups.list.exploreTopic", { topic: t(`topics.${filters.topic}`) }) : t("groups.list.exploreFeatured")}
             </h2>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">
+            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
               {/* Only loaded pages are known; "+" means more can be loaded. */}
               {hasNextPage
                 ? // More can be loaded: always plural, shown as "20+".
@@ -59,7 +59,7 @@ export default function GroupList() {
 
           <div className="flex flex-wrap gap-2">
             {isDetecting && (
-              <span role="status" className="flex items-center gap-3 rounded-full border border-gray-100 bg-gray-50 px-4 py-2 text-[11px] font-bold text-black dark:border-line-dark dark:bg-raised-dark dark:text-white">
+              <span role="status" className="flex items-center gap-3 rounded-full border border-black/5 bg-white/60 px-4 py-2 text-sm font-semibold text-ink dark:border-white/10 dark:bg-white/5 dark:text-ink-dark">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
@@ -70,7 +70,7 @@ export default function GroupList() {
             {hasActiveFilters && (
               <button
                 onClick={clearFilters}
-                className="rounded-full bg-accent/5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest text-accent transition-colors hover:text-accent-strong"
+                className="rounded-full bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/15 hover:text-accent-strong"
               >
                 {t("groups.list.clearAll")}
               </button>
@@ -115,11 +115,11 @@ export default function GroupList() {
 
             {groups.length === 0 && (
               <div className="col-span-full py-30 text-center">
-                <h3 className="mb-6 text-4xl font-black tracking-tighter text-black dark:text-white md:text-6xl">{t("groups.list.emptyTitle")}</h3>
+                <h3 className="mb-6 text-4xl font-black tracking-tighter text-ink dark:text-ink-dark md:text-6xl">{t("groups.list.emptyTitle")}</h3>
                 <p className="mx-auto mb-10 max-w-sm px-6 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400">
                   {t("groups.list.emptyBody")}
                 </p>
-                <Button variant="dark" onClick={clearFilters} className="uppercase tracking-widest">
+                <Button onClick={clearFilters}>
                   {t("groups.list.resetFilters")}
                 </Button>
               </div>
@@ -134,7 +134,7 @@ export default function GroupList() {
                 {errorMessage(error)}
               </p>
             )}
-            <Button variant="dark" onClick={() => fetchNextPage()} loading={isFetchingNextPage} className="uppercase tracking-widest">
+            <Button variant="outline" onClick={() => fetchNextPage()} loading={isFetchingNextPage}>
               {t(isFetchingNextPage ? "groups.list.loadingMore" : "groups.list.loadMore")}
             </Button>
           </div>

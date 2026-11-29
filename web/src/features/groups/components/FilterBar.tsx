@@ -1,6 +1,7 @@
 import { COUNTRY_LIST, TOPICS } from "@urconnections/shared";
 import { useRef, type ComponentProps } from "react";
 import { cx } from "../../../components/ui/cx";
+import { glass } from "../../../components/ui/glass";
 import { PageHero } from "../../../components/ui/PageHero";
 import { useT } from "../../../i18n/i18n";
 import { cityOptions, useCities } from "../../../lib/cities";
@@ -19,13 +20,18 @@ interface FilterBarProps {
   onSearch: (query: string) => void;
 }
 
-/** A compact select for the filter bar. Each one needs an aria-label: there's no visible label (audit A2). */
+/**
+ * A compact select for the filter bar. Each one needs an aria-label: there's no visible label
+ * (audit A2). All three have the same width (two per row on a phone, then in one row), so
+ * the row looks even whatever "Global" / "All Cities" / "All Platforms" says.
+ */
 function FilterSelect({ className, ...props }: ComponentProps<"select"> & { "aria-label": string }) {
   return (
     <select
       {...props}
       className={cx(
-        "rounded-3xl border border-transparent bg-gray-50 px-1 py-3 text-center text-sm font-bold text-black transition focus:border-accent disabled:pointer-events-none disabled:opacity-50 dark:bg-raised-dark dark:text-white md:text-base lg:text-lg",
+        "w-40 rounded-3xl px-3 py-3 text-center text-sm font-bold text-ink transition focus:border-accent disabled:opacity-50 dark:text-ink-dark sm:w-52 md:text-base",
+        glass,
         className,
       )}
     />
@@ -43,14 +49,16 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
 
   return (
     <>
-      <section className="relative w-full overflow-hidden bg-surface py-20 transition-colors duration-200 dark:bg-black">
+      {/* No background of its own: the page glow shows through. Compact (py-12, mb-10, the
+          smaller PageHero), so the first row of groups shows on a laptop's first screen. */}
+      <section className="relative w-full overflow-hidden py-12 md:py-14">
         <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-4">
           <PageHero
             lead={t("groups.filters.heroLead")}
             accent={t("groups.filters.heroAccent")}
             align="center"
             intro={t("groups.filters.heroIntro")}
-            className="mb-16"
+            className="mb-10"
           />
 
           {/* A <search> landmark + a real form: Enter submits, and screen readers can jump here. */}
@@ -60,7 +68,7 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 e.preventDefault();
                 onSearch(searchRef.current?.value ?? "");
               }}
-              className="flex w-full items-center rounded-[40px] bg-white pl-6 drop-shadow-lg dark:bg-raised-dark"
+              className="flex w-full items-center rounded-[40px] border border-black/5 bg-white p-1.5 pl-6 shadow-lg shadow-black/5 dark:border-white/10 dark:bg-raised-dark"
             >
               <input
                 key={filters.query}
@@ -69,9 +77,11 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 aria-label={t("groups.filters.searchLabel")}
                 placeholder={t("groups.filters.searchPlaceholder")}
                 defaultValue={filters.query}
-                className="w-full flex-1 bg-transparent text-xl font-bold text-black outline-none placeholder-gray-300 focus:placeholder:text-transparent dark:text-white dark:placeholder-gray-600"
+                className="w-full min-w-0 flex-1 bg-transparent text-lg font-bold text-ink outline-none placeholder:font-medium placeholder:text-gray-500 focus:placeholder:text-transparent dark:text-ink-dark md:text-xl"
               />
-              <button type="submit" className="rounded-full bg-black px-14 py-4 text-white transition duration-500 hover:scale-105 active:scale-110">
+              {/* The hero's main action, so the blue one (it was black, and vanished on the dark
+                  field in dark mode). Narrower on phones, so the placeholder fits. */}
+              <button type="submit" className="shrink-0 rounded-full bg-accent px-6 py-3 font-bold text-white shadow-md shadow-accent/20 transition hover:brightness-110 active:scale-95 md:px-10">
                 {t("groups.filters.search")}
               </button>
             </form>
@@ -109,7 +119,13 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
           </FilterSelect>
         </div>
 
-        <div role="group" aria-label={t("groups.filters.topic")} className="hide-scrollbar mt-4 flex flex-wrap items-center justify-center gap-2 overflow-x-auto">
+        {/* Phones: one row you swipe sideways (it used to wrap into three rows); from md up the
+            topics fit and wrap centered. -mx-6 px-6: the row scrolls edge to edge. */}
+        <div
+          role="group"
+          aria-label={t("groups.filters.topic")}
+          className="hide-scrollbar -mx-6 mt-4 flex items-center gap-2 overflow-x-auto px-6 md:mx-0 md:flex-wrap md:justify-center md:px-0"
+        >
           {TOPIC_PILLS.map((topic) => {
             const selected = filters.topic === topic;
             return (
@@ -119,8 +135,8 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 // Toggle buttons announce whether they're on (audit A4).
                 aria-pressed={selected}
                 className={cx(
-                  "shrink-0 rounded-full border border-transparent px-5 py-2 text-sm font-bold transition md:text-lg lg:text-xl",
-                  selected ? "bg-black text-white shadow-lg dark:bg-white dark:text-black" : "text-gray-500 hover:text-black dark:text-gray-400 dark:hover:text-white",
+                  "shrink-0 rounded-full border border-transparent px-5 py-2 text-sm font-bold transition md:text-base lg:text-lg",
+                  selected ? "bg-black text-white shadow-lg dark:bg-white dark:text-ink" : "text-gray-500 hover:text-ink dark:text-gray-400 dark:hover:text-ink-dark",
                 )}
               >
                 {t(`topics.${topic}`)}

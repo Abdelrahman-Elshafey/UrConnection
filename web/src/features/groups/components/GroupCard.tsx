@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { PlatformBadge } from "../../../components/ui/PlatformBadge";
 import { useT } from "../../../i18n/i18n";
 import { formatLocation, isOwner } from "../../../lib/format";
+import { getPlatform } from "../../../lib/platforms";
 import { revealOnScroll } from "../../../lib/motion";
 import { useUser } from "../../auth/hooks/useUser";
 
@@ -14,9 +15,6 @@ interface GroupCardProps {
   onDelete?: (group: Group) => void;
 }
 
-const cardLink =
-  "mx-auto rounded-full px-6 py-2 text-center text-sm font-bold text-black transition duration-200 hover:bg-black hover:text-white hover:shadow-lg dark:text-gray-400 dark:hover:bg-white dark:hover:text-black md:text-base";
-
 /** One group in a grid. The owner also sees Delete (top right) and Edit (bottom right) (the API refuses everyone else anyway). */
 export default function GroupCard({ group, onDelete }: GroupCardProps) {
   const { id, title, description, topic, platform, meeting_link, city, country } = group;
@@ -25,10 +23,11 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
   const location = formatLocation({ city, country });
   const owner = isOwner(user, group);
   const navigate = useNavigate();
+  const PlatformIcon = getPlatform(platform).icon;
 
   /**
-   * The whole card is clickable: a click on its empty space opens the group's page, like
-   * "View Details" (which stays the keyboard and screen-reader way in). Its own links and
+   * The whole card is clickable: a click on its empty space opens the group's page. For the
+   * keyboard and screen readers the way in is the title, a real link. Its own links and
    * buttons keep their action, and a click that ends a text selection is left alone.
    */
   const openDetails = (event: MouseEvent<HTMLElement>) => {
@@ -43,13 +42,15 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
     <article
       ref={revealOnScroll}
       onClick={openDetails}
-      className="group relative flex min-w-70 max-w-70 cursor-pointer flex-col overflow-hidden rounded-4xl border border-black/5 bg-white/60 px-6 pb-3 pt-6 shadow-lg shadow-black/5 transition duration-300 ease-out hover:scale-105 hover:border-black/10 hover:bg-surface/90 hover:shadow-xl dark:border-white/10 dark:bg-white/5 dark:shadow-black/40 dark:hover:border-white/15 dark:hover:bg-white/8"
+      className="group relative flex w-full max-w-md cursor-pointer flex-col overflow-hidden rounded-4xl border border-black/5 bg-white/60 px-6 pb-3 pt-6 shadow-lg shadow-black/5 transition duration-300 ease-out hover:scale-105 hover:border-black/10 hover:bg-surface/90 hover:shadow-xl dark:border-white/10 dark:bg-white/5 dark:shadow-black/40 dark:hover:border-white/15 dark:hover:bg-white/8 sm:w-70"
     >
+      {/* Phones: the card takes the column's width (max-w-md); from sm up a fixed 280 px, so
+          every card in the grid is the same size. */}
       {/* One line, always: badges that don't fit truncate instead of wrapping, so every card's
           header has the same height (owner or not, short or long platform name). */}
       <div className="mb-8 flex items-center gap-2">
         <div className="flex min-w-0 flex-1 gap-2">
-          <span className="shrink-0 rounded-full border border-black/5 bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-black dark:border-white/10 dark:bg-white/10 dark:text-white">
+          <span className="shrink-0 rounded-full border border-black/5 bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-ink dark:border-white/10 dark:bg-white/10 dark:text-ink-dark">
             {t(`topics.${topic}`)}
           </span>
           <PlatformBadge platform={platform} className="min-w-0" />
@@ -59,38 +60,47 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
           <button
             onClick={() => onDelete(group)}
             aria-label={t("groups.card.delete", { title })}
-            className="-mr-1 shrink-0 p-1 text-gray-400 transition-colors hover:text-red-500 dark:hover:text-red-400"
+            className="-mr-1 shrink-0 p-1 text-gray-500 dark:text-gray-400 transition-colors hover:text-red-500 dark:hover:text-red-400"
           >
             <FiTrash2 aria-hidden className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      <div className="mb-2 flex-1 border-b border-black/10 pb-10 dark:border-white/10">
-        <h3 className="mb-3 text-base font-black leading-tight tracking-tighter text-black dark:text-white md:text-lg">{title}</h3>
+      <div className="mb-6 flex-1">
+        <h3 className="mb-3 text-base font-black leading-tight tracking-tighter text-ink dark:text-ink-dark md:text-lg">
+          <Link to={`/groups/${id}`} className="transition-colors hover:text-accent">
+            {title}
+          </Link>
+        </h3>
         <p className="line-clamp-2 text-xs font-medium leading-relaxed text-gray-500 dark:text-gray-400 md:text-sm">{description}</p>
       </div>
 
-      <div className="grid grid-cols-1">
-        <a href={meeting_link} target="_blank" rel="noreferrer" className={cardLink}>
-          {t("groups.connect")}
-        </a>
-        <Link to={`/groups/${id}`} className={`mb-3 w-[70%] ${cardLink}`}>
-          {t("groups.card.viewDetails")}
-        </Link>
-      </div>
+      {/* The card's one action, so it is the one blue thing on it (the details open from the
+          title or anywhere on the card). The platform icon says where the link goes. */}
+      <a
+        href={meeting_link}
+        target="_blank"
+        rel="noreferrer"
+        className="mb-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-accent/20 transition hover:brightness-110 active:scale-95"
+      >
+        <PlatformIcon aria-hidden className="shrink-0 text-base" />
+        {t("groups.connect")}
+        {/* Twenty "Connect now" links sound the same in a screen reader's list of links. */}
+        <span className="sr-only">: {title}</span>
+      </a>
 
       {(location || owner) && (
         <div className="flex items-center gap-2 border-t border-black/10 pb-0.5 pt-4 dark:border-white/10">
           {location && (
-            <p className="flex min-w-0 items-center gap-2 text-xs font-bold uppercase text-gray-400 dark:text-gray-500">
+            <p className="flex min-w-0 items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
               <FiMapPin aria-hidden className="h-3 w-3 shrink-0 text-red-500/50" />
               <span className="truncate">{location}</span>
             </p>
           )}
 
           {owner && (
-            <Link to={`/groups/${id}/edit`} aria-label={t("groups.card.edit", { title })} className="-mr-1 ml-auto shrink-0 p-1 text-gray-400 transition-colors hover:text-accent">
+            <Link to={`/groups/${id}/edit`} aria-label={t("groups.card.edit", { title })} className="-mr-1 ml-auto shrink-0 p-1 text-gray-500 dark:text-gray-400 transition-colors hover:text-accent">
               <FiEdit2 aria-hidden className="h-4 w-4" />
             </Link>
           )}

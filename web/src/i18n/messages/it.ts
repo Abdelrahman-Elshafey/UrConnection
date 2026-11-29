@@ -29,7 +29,6 @@ export default {
     profile: "Profilo",
     signIn: "Accedi",
     signOut: "Esci",
-    goBack: "Indietro",
     createGroup: "Crea gruppo",
     loadingPage: "Caricamento pagina",
     menu: "Menu",
@@ -95,9 +94,9 @@ export default {
     filters: {
       heroLead: "Trova le tue",
       heroAccent: "Connessioni.",
-      heroIntro: "Scopri community d'eccellenza dedicate alla crescita, all'apprendimento e al networking locale.",
+      heroIntro: "Trova gruppi di studio e di interesse vicino a te o online, e unisciti con un clic.",
       searchLabel: "Cerca gruppi",
-      searchPlaceholder: "Trova il tuo gruppo per interesse",
+      searchPlaceholder: "Cerca gruppi…",
       search: "Cerca",
       platform: "Piattaforma",
       topic: "Argomento",
@@ -108,7 +107,6 @@ export default {
     card: {
       delete: "Elimina {title}",
       edit: "Modifica {title}",
-      viewDetails: "Vedi dettagli",
     },
     detail: {
       loading: "Caricamento dettagli",
@@ -141,14 +139,14 @@ export default {
       link: "Link del gruppo",
       selectPlatformFirst: "Prima seleziona una piattaforma",
       description: "Descrizione del gruppo",
-      descriptionPlaceholder: "Qual è l'obiettivo di questo gruppo?",
+      descriptionPlaceholder: "Di cosa parla il gruppo?",
       descriptionHint: "Da 20 a 200 caratteri.",
     },
     create: {
       tabTitle: "Crea un gruppo",
       heroLead: "Lancia il tuo",
       intro: "Crea uno spazio premium per crescere e costruire legami significativi.",
-      submit: "Lancia il gruppo",
+      submit: "Crea il gruppo",
       unverified: "Conferma prima il tuo indirizzo email: apri il link che ti abbiamo inviato (oppure usa «Invia di nuovo» qui sopra), poi torna qui.",
     },
     edit: {

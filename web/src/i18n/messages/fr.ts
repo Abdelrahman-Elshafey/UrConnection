@@ -31,7 +31,6 @@ export default {
     profile: "Profil",
     signIn: "Connexion",
     signOut: "Déconnexion",
-    goBack: "Retour",
     // Just "Créer": "Créer un groupe" next to "Connexion" is too wide for a 390px phone.
     // The footer, which has room, keeps the full "Créer un groupe".
     createGroup: "Créer",
@@ -99,9 +98,9 @@ export default {
     filters: {
       heroLead: "Trouvez vos",
       heroAccent: "Connexions.",
-      heroIntro: "Découvrez des communautés d'exception axées sur la progression, l'apprentissage et le réseautage local.",
+      heroIntro: "Trouvez des groupes d'étude et d'intérêt près de chez vous ou en ligne, et rejoignez-les en un clic.",
       searchLabel: "Rechercher des groupes",
-      searchPlaceholder: "Trouvez votre groupe par intérêt",
+      searchPlaceholder: "Rechercher des groupes…",
       search: "Rechercher",
       platform: "Plateforme",
       topic: "Thème",
@@ -112,7 +111,6 @@ export default {
     card: {
       delete: "Supprimer {title}",
       edit: "Modifier {title}",
-      viewDetails: "Voir les détails",
     },
     detail: {
       loading: "Chargement des détails",
@@ -145,14 +143,14 @@ export default {
       link: "Lien du groupe",
       selectPlatformFirst: "Choisissez d'abord une plateforme",
       description: "Description du groupe",
-      descriptionPlaceholder: "Quel est l'objectif de ce groupe\u00a0?",
+      descriptionPlaceholder: "De quoi parle le groupe\u00a0?",
       descriptionHint: "De 20 à 200 caractères.",
     },
     create: {
       tabTitle: "Créer un groupe",
       heroLead: "Lancez votre",
       intro: "Créez un espace premium pour progresser et tisser des liens qui comptent.",
-      submit: "Lancer le groupe",
+      submit: "Créer le groupe",
       unverified: "Veuillez d'abord confirmer votre adresse e-mail\u00a0: ouvrez le lien que nous vous avons envoyé (ou utilisez «\u00a0Renvoyer l'e-mail\u00a0» ci-dessus), puis revenez ici.",
     },
     edit: {

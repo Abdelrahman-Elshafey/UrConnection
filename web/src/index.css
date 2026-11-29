@@ -17,6 +17,10 @@
   --color-surface-dark: #111111;  /* the same role in dark mode */
   --color-raised-dark: #1d1d1f;   /* dark nav, footer, pills: one step lighter than surface-dark */
   --color-line-dark: #333336;     /* hairlines and hover borders in dark mode */
+  /* Text: Apple's near-black and near-white instead of pure #000 / #fff, which glare on a
+     white or black screen (text-ink, dark:text-ink-dark). Same look, less eye strain. */
+  --color-ink: #1d1d1f;
+  --color-ink-dark: #f5f5f7;
 }
 
 @layer base {

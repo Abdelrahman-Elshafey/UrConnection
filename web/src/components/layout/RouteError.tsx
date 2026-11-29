@@ -24,7 +24,7 @@ export default function RouteError() {
     <div className="flex min-h-[60vh] items-center justify-center p-10">
       <title>{pageTitle(t(outdated ? "routeError.updateTitle" : "routeError.errorTitle"))}</title>
       <div className="max-w-md text-center">
-        <h1 className="mb-4 text-4xl font-black tracking-tighter text-black dark:text-white">
+        <h1 className="mb-4 text-4xl font-black tracking-tighter text-ink dark:text-ink-dark">
           {t(outdated ? "routeError.updateHeading" : "routeError.errorHeading")}
         </h1>
         <p className="mb-8 text-gray-500 dark:text-gray-400">

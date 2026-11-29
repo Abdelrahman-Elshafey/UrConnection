@@ -44,9 +44,9 @@ export default function LanguageSelect({ variant = "footer" }: LanguageSelectPro
       aria-label={t("footer.language")}
       value={locale}
       onChange={onChange}
-      className="cursor-pointer bg-transparent text-sm text-gray-600 outline-none transition-colors hover:text-gray-900 focus-visible:text-gray-900 dark:text-gray-400 dark:hover:text-white dark:focus-visible:text-white"
+      className="cursor-pointer bg-transparent text-sm text-gray-600 outline-none transition-colors hover:text-gray-900 focus-visible:text-gray-900 dark:text-gray-400 dark:hover:text-ink-dark dark:focus-visible:text-ink-dark"
     >
-      {options("bg-white text-black dark:bg-raised-dark dark:text-white")}
+      {options("bg-white text-ink dark:bg-raised-dark dark:text-ink-dark")}
     </select>
   );
 }

@@ -48,7 +48,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, busy = fals
       onClick={(e) => {
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-4xl bg-white text-black shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm dark:bg-raised-dark dark:text-white"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-4xl bg-white text-ink shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm dark:bg-raised-dark dark:text-ink-dark"
     >
       <div className="p-8">
         <h2 id={titleId} className="mb-3 text-2xl font-black tracking-tight">

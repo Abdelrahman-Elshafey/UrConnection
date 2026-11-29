@@ -2,8 +2,8 @@ import { cx } from "./cx";
 
 const VARIANTS = {
   primary: "bg-accent text-white shadow-lg shadow-accent/20 hover:brightness-110",
-  dark: "bg-black text-white dark:bg-white dark:text-black hover:opacity-80",
-  outline: "border-2 border-gray-200 dark:border-white/10 text-black dark:text-white hover:bg-gray-100 dark:hover:bg-white/5",
+  dark: "bg-black text-white dark:bg-white dark:text-ink hover:opacity-80",
+  outline: "border-2 border-gray-200 dark:border-white/10 text-ink dark:text-ink-dark hover:bg-gray-100 dark:hover:bg-white/5",
   danger:
     "border-2 border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10",
 } as const;

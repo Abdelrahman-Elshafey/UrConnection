@@ -41,7 +41,6 @@ export const en = {
     profile: "Profile",
     signIn: "Sign In",
     signOut: "Sign Out",
-    goBack: "Go Back",
     // Keep translations about this short: on a 390px phone the navbar has room for
     // "Sign In" + this button and little more. (The footer's createGroup has more room.)
     createGroup: "Create Group",
@@ -113,9 +112,9 @@ export const en = {
       heroLead: "Find your",
       // Shown huge (PageHero): a translation must fit a 390px phone (about 12 characters).
       heroAccent: "Connections.",
-      heroIntro: "Discover elite communities focused on growth, learning, and local networking.",
+      heroIntro: "Find friendly study and interest groups near you or online, and join them in one click.",
       searchLabel: "Search groups",
-      searchPlaceholder: "Find your group by Interest",
+      searchPlaceholder: "Search groups…",
       search: "Search",
       platform: "Platform",
       topic: "Topic",
@@ -126,7 +125,6 @@ export const en = {
     card: {
       delete: "Delete {title}",
       edit: "Edit {title}",
-      viewDetails: "View Details",
     },
     detail: {
       loading: "Loading Detail",
@@ -152,21 +150,21 @@ export const en = {
       selectTopic: "Select category",
       title: "Group Name",
       titlePlaceholder: "e.g. Design Collective",
-      country: "Network Location",
-      city: "Specific City",
+      country: "Country",
+      city: "City",
       platform: "Meeting Platform",
       selectPlatform: "Select platform",
       link: "Group Link",
       selectPlatformFirst: "Select a platform first",
       description: "Group Description",
-      descriptionPlaceholder: "What is the objective of this connection?",
+      descriptionPlaceholder: "What is the group about?",
       descriptionHint: "20 to 200 characters.",
     },
     create: {
       tabTitle: "Create a group",
       heroLead: "Launch your",
       intro: "Design a premium environment for focused growth and meaningful connections.",
-      submit: "Launch Channel",
+      submit: "Create group",
       // "Resend email" must match auth.verifyBanner's button text in each language (step 5).
       unverified: "Please confirm your email address first: open the link we emailed you (or use \"Resend email\" above), then come back.",
     },
@@ -190,7 +188,7 @@ export const en = {
       groupsTitle: "Your Groups",
       groupsHeading: "Communities you lead.",
       empty: "You haven't created any groups yet.",
-      emptyCta: "Launch your first channel",
+      emptyCta: "Create your first group",
     },
     details: {
       location: "Location",

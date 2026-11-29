@@ -1,5 +1,6 @@
 import { Outlet } from "react-router";
 import VerifyEmailBanner from "../../features/auth/components/VerifyEmailBanner";
+import { PageGlow } from "../ui/PageGlow";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
 
@@ -9,9 +10,8 @@ export default function MainLayout() {
     // isolate: a new stacking context, so the glow's -z-10 stays above this background and
     // below everything else.
     <div className="isolate flex min-h-screen flex-col bg-white transition-colors duration-200 selection:bg-accent selection:text-white dark:bg-black">
-      {/* The soft color behind the glass cards and footer (.page-glow in index.css). Pages
-          inside this layout have no background of their own, so it shows through them. */}
-      <div aria-hidden className="page-glow pointer-events-none fixed inset-0 -z-10" />
+      {/* Pages inside this layout have no background of their own, so the glow shows through. */}
+      <PageGlow />
       <Navbar />
       <VerifyEmailBanner />
       <main className="w-full flex-1">

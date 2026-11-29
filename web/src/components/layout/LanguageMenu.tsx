@@ -78,8 +78,8 @@ export default function LanguageMenu() {
           "flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold uppercase tracking-widest transition-colors",
           "outline-none focus-visible:ring-2 focus-visible:ring-accent",
           open
-            ? "bg-surface text-black dark:bg-surface-dark dark:text-white"
-            : "text-gray-500 hover:bg-surface hover:text-black dark:text-gray-400 dark:hover:bg-surface-dark dark:hover:text-white",
+            ? "bg-surface text-ink dark:bg-surface-dark dark:text-ink-dark"
+            : "text-gray-500 hover:bg-surface hover:text-ink dark:text-gray-400 dark:hover:bg-surface-dark dark:hover:text-ink-dark",
         )}
       >
         <FiGlobe aria-hidden className="h-4 w-4" />
@@ -110,7 +110,7 @@ export default function LanguageMenu() {
                   className={cx(
                     "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold tracking-tight transition-colors",
                     "outline-none hover:bg-surface focus-visible:bg-surface dark:hover:bg-white/10 dark:focus-visible:bg-white/10",
-                    active ? "text-accent" : "text-black dark:text-white",
+                    active ? "text-accent" : "text-ink dark:text-ink-dark",
                   )}
                 >
                   <span lang={code}>{LOCALE_NAMES[code]}</span>

@@ -30,7 +30,6 @@ export default {
     // "Login" (common in German): "Anmelden" + "Neue Gruppe" is too wide on 360px phones.
     signIn: "Login",
     signOut: "Abmelden",
-    goBack: "Zurück",
     // "Neue Gruppe": "Gruppe erstellen" next to "Anmelden" is too wide for a 390px phone.
     createGroup: "Neue Gruppe",
     loadingPage: "Seite wird geladen",
@@ -99,9 +98,9 @@ export default {
       heroLead: "Finde deine",
       // "Leute", not "Verbindungen": that word is wider than a phone at the hero's font size.
       heroAccent: "Leute.",
-      heroIntro: "Entdecke ausgewählte Communities für Wachstum, Lernen und lokales Networking.",
+      heroIntro: "Finde Lern- und Interessengruppen in deiner Nähe oder online und tritt mit einem Klick bei.",
       searchLabel: "Gruppen suchen",
-      searchPlaceholder: "Finde deine Gruppe nach Interesse",
+      searchPlaceholder: "Gruppen suchen…",
       search: "Suchen",
       platform: "Plattform",
       topic: "Thema",
@@ -112,7 +111,6 @@ export default {
     card: {
       delete: "{title} löschen",
       edit: "{title} bearbeiten",
-      viewDetails: "Details ansehen",
     },
     detail: {
       loading: "Details werden geladen",
@@ -145,14 +143,14 @@ export default {
       link: "Gruppenlink",
       selectPlatformFirst: "Zuerst eine Plattform auswählen",
       description: "Gruppenbeschreibung",
-      descriptionPlaceholder: "Was ist das Ziel dieser Gruppe?",
+      descriptionPlaceholder: "Worum geht es in der Gruppe?",
       descriptionHint: "20 bis 200 Zeichen.",
     },
     create: {
       tabTitle: "Gruppe erstellen",
       heroLead: "Starte deine",
       intro: "Gestalte einen Premium-Raum für gezieltes Wachstum und echte Verbindungen.",
-      submit: "Gruppe starten",
+      submit: "Gruppe erstellen",
       unverified: "Bitte bestätige zuerst deine E-Mail-Adresse: Öffne den Link aus unserer E-Mail (oder nutze oben „E-Mail erneut senden“) und komm dann zurück.",
     },
     edit: {

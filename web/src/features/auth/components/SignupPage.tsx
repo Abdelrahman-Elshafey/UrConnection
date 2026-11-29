@@ -83,7 +83,7 @@ export default function SignupPage() {
 
       <p className="mt-12 text-center text-xs font-bold text-gray-500 dark:text-gray-400">
         {t("auth.signup.haveAccount")}{" "}
-        <Link to={withNext("/login", searchParams.get("next"))} className="ml-1 border-b border-current text-black hover:text-accent dark:text-white">
+        <Link to={withNext("/login", searchParams.get("next"))} className="ml-1 border-b border-current text-ink hover:text-accent dark:text-ink-dark">
           {t("auth.signup.signIn")}
         </Link>
       </p>

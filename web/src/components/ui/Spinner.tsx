@@ -37,7 +37,7 @@ export function PageSpinner({ label }: { label?: string }) {
     <div className="flex h-screen items-center justify-center">
       <div className="flex flex-col items-center gap-6">
         <Spinner size="lg" />
-        {label && <p className="text-xs font-bold uppercase tracking-[0.2em] text-gray-400">{label}</p>}
+        {label && <p className="text-xs font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">{label}</p>}
       </div>
     </div>
   );

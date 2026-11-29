@@ -57,7 +57,7 @@ The owner's goal is **learning**: explain the *why* of each new concept while im
 - The global session key is `['session']` (value: `User | null`). When the user changes (login, register, sign-out, password reset) use `switchUser` (it also drops the previous user's cached data and saved search); for the same user's profile or avatar changes use `useSetUser`. `useSignOut` sets it to null.
 - Select explicit columns, not `*`. Assume the client is compromised: security lives in the API (zod validation, ownership in SQL, DB CHECKs).
 - Style with Tailwind utilities in markup. Extract repeated UI into React components (in `components/ui`), not `@apply`.
-- Design language: "Aspirational Minimalism" (Apple-like). Accent `#0071e3`, black/white with `#f5f5f7`/`#1d1d1f` bands, light and dark via `prefers-color-scheme` (Tailwind `dark:`). Typography is Inter with huge, tight headlines.
+- Design language: "Aspirational Minimalism" (Apple-like). Accent `#0071e3` (one blue action per screen; black/outline for the rest), text in `text-ink`/`dark:text-ink-dark` (`#1d1d1f`/`#f5f5f7`, not pure black/white), muted text gray-500 (dark: gray-400), translucent `glass` surfaces (`components/ui/glass.ts`) over the page glow instead of solid grey bands, light and dark via `prefers-color-scheme` (Tailwind `dark:`). Typography is Inter with huge, tight headlines.
 
 ## Working conventions
 - Base every new branch on **`origin/dev`** (run `git fetch origin` first), never on `main`, and open its PR into `dev`. `main` is production: every push to it deploys, and the owner merges `dev` into `main` only when releasing.

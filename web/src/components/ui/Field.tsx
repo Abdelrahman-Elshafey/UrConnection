@@ -23,16 +23,19 @@ interface FieldOwnProps {
   error?: string;
   /** Small grey help text under the field. */
   hint?: ReactNode;
-  /** The field sits on a grey card: use a white background instead of grey. */
+  /** The field sits on a glass card: a more solid background so it still stands out. */
   onSurface?: boolean;
 }
 
 const controlClass = (invalid: boolean, onSurface = false) =>
   cx(
-    "w-full rounded-2xl border-2 px-6 py-4 text-lg font-bold text-black outline-none transition dark:text-white",
-    "placeholder:text-gray-300 dark:placeholder:text-gray-700 disabled:cursor-not-allowed disabled:opacity-50",
-    onSurface ? "bg-white dark:bg-black" : "bg-surface dark:bg-surface-dark",
-    invalid ? "border-red-500/50" : "border-transparent focus:border-accent",
+    "w-full rounded-2xl border-2 px-6 py-4 text-lg font-bold text-ink outline-none transition dark:text-ink-dark",
+    // Placeholders: readable (gray-500, about 4.5:1) but in a lighter weight than typed text,
+    // so an example like "Jane Doe" never looks like a value already filled in.
+    "placeholder:font-medium placeholder:text-gray-500 disabled:cursor-not-allowed disabled:opacity-50",
+    // Glass like the rest of the site; a bit more solid on a glass card (onSurface).
+    onSurface ? "bg-white/80 dark:bg-black/30" : "bg-white/60 dark:bg-white/5",
+    invalid ? "border-red-500/50" : "border-black/5 focus:border-accent dark:border-white/10 dark:focus:border-accent",
   );
 
 /** Label + slot + hint + error, and the ids that connect them. */
@@ -41,12 +44,13 @@ function FieldShell({ id, label, error, hint, children }: Omit<FieldOwnProps, "o
   const { fieldError } = useErrorText();
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="ml-1 text-[11px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+      {/* Normal case, not tiny spaced capitals: a label is read on every field. */}
+      <label htmlFor={id} className="ml-1 block text-sm font-semibold text-gray-600 dark:text-gray-300">
         {label}
       </label>
       {children}
       {hint && (
-        <p id={`${id}-hint`} className="ml-1 text-xs font-medium text-gray-400 dark:text-gray-500">
+        <p id={`${id}-hint`} className="ml-1 text-xs font-medium text-gray-500 dark:text-gray-400">
           {hint}
         </p>
       )}
@@ -94,7 +98,7 @@ export function PasswordField({ label, error, hint, onSurface, className, ...inp
           onClick={() => setVisible((v) => !v)}
           aria-label={t(visible ? "fields.hidePassword" : "fields.showPassword")}
           aria-pressed={visible}
-          className="absolute right-4 top-1/2 -translate-y-1/2 p-2 text-gray-400 transition-colors hover:text-black dark:hover:text-white"
+          className="absolute right-4 top-1/2 -translate-y-1/2 p-2 text-gray-500 dark:text-gray-400 transition-colors hover:text-ink dark:hover:text-ink-dark"
         >
           <Icon aria-hidden className="h-5 w-5" />
         </button>
@@ -111,7 +115,7 @@ export function SelectField({ label, error, hint, onSurface, className, children
         <select {...select} {...a11y(id, { error, hint })} className={cx(controlClass(!!error, onSurface), "appearance-none pr-12", className)}>
           {children}
         </select>
-        <FiChevronDown aria-hidden className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+        <FiChevronDown aria-hidden className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
       </div>
     </FieldShell>
   );
@@ -137,7 +141,7 @@ export function ReadOnlyField({ label, value, hint }: { label: string; value: st
         readOnly
         value={value}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="w-full cursor-not-allowed truncate rounded-2xl bg-gray-200/60 px-6 py-4 text-lg font-bold text-gray-500 outline-none dark:bg-white/5 dark:text-gray-500"
+        className="w-full cursor-not-allowed truncate rounded-2xl bg-gray-200/60 px-6 py-4 text-lg font-bold text-gray-500 outline-none dark:bg-white/5 dark:text-gray-400"
       />
     </FieldShell>
   );

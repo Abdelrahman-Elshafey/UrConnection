@@ -31,7 +31,7 @@ export default function GroupFormFrame({ tabTitle, heroLead, intro, cancelTo, su
         <BackLink to={cancelTo} className="mb-10 self-start lg:ml-20">
           {t("groups.form.cancel")}
         </BackLink>
-        <PageHero lead={heroLead} accent={t("groups.form.heroAccent")} intro={intro} className="mb-20 w-full max-w-5xl" />
+        <PageHero lead={heroLead} accent={t("groups.form.heroAccent")} intro={intro} className="mb-14 w-full max-w-5xl" />
 
         {blockedMessage && <Notice className="mb-10 w-full max-w-5xl">{blockedMessage}</Notice>}
         {error && (
@@ -43,7 +43,7 @@ export default function GroupFormFrame({ tabTitle, heroLead, intro, cancelTo, su
         <form onSubmit={onSubmit} noValidate className="grid w-full max-w-5xl grid-cols-1 gap-x-20 gap-y-12 md:grid-cols-2">
           {children}
           <div className="pt-10 md:col-span-2">
-            <Button type="submit" size="xl" block disabled={!!blockedMessage} loading={isPending}>
+            <Button type="submit" size="lg" block disabled={!!blockedMessage} loading={isPending}>
               {submitLabel}
             </Button>
           </div>

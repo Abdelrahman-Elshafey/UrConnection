@@ -36,45 +36,45 @@ export default function GroupDetail() {
     <div className="w-full">
       <title>{pageTitle(title)}</title>
 
-      <section className="relative w-full overflow-hidden bg-surface px-6 py-10 dark:bg-surface-dark">
+      <section className="relative w-full overflow-hidden border-b border-black/5 bg-white/50 px-6 py-10 dark:border-white/10 dark:bg-white/5">
         <div className="relative z-10 mx-auto max-w-7xl">
           <BackLink to="/" className="mb-8">
             {t("groups.detail.back")}
           </BackLink>
           <div className="mb-6 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-black px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white dark:bg-white dark:text-black">
+            <span className="rounded-full bg-black px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white dark:bg-white dark:text-ink">
               {t(`topics.${topic}`)}
             </span>
             <PlatformBadge platform={platform} size="md" />
           </div>
-          <h1 className="max-w-5xl text-2xl font-black leading-[0.85] tracking-[-0.05em] text-black dark:text-white md:text-4xl lg:text-[5rem]">{title}</h1>
+          <h1 className="max-w-5xl text-4xl font-black leading-[0.85] tracking-[-0.05em] text-ink dark:text-ink-dark md:text-5xl lg:text-[5rem]">{title}</h1>
         </div>
         {/* Abstract glow */}
         <div className="pointer-events-none absolute -bottom-44 -right-44 h-[600px] w-[600px] rounded-full bg-accent opacity-10 blur-[150px] dark:opacity-5" />
       </section>
 
       <section className="w-full px-6 py-12">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-24 lg:grid-cols-2 lg:gap-44">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-44">
           <div className="space-y-10">
-            <h2 className="text-[11px] font-bold uppercase tracking-[0.3em] text-gray-400 dark:text-gray-500">{t("groups.detail.description")}</h2>
-            <p className="whitespace-pre-wrap wrap-break-word text-2xl font-medium leading-relaxed tracking-tight text-black dark:text-white md:text-3xl">
+            <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.description")}</h2>
+            <p className="whitespace-pre-wrap wrap-break-word text-2xl font-medium leading-relaxed tracking-tight text-ink dark:text-ink-dark md:text-3xl">
               {description}
             </p>
           </div>
 
-          <div className="flex flex-col justify-between border-l border-gray-100 py-2 pl-12 dark:border-raised-dark lg:pl-20">
+          <div className="flex flex-col justify-between py-2 lg:border-l lg:border-black/5 lg:pl-20 dark:lg:border-white/10">
             <dl className="space-y-6">
               <div className="flex flex-col gap-1">
-                <dt className="text-[11px] font-bold uppercase tracking-widest text-gray-400">{t("groups.detail.location")}</dt>
-                <dd className="text-xl font-bold text-black dark:text-white">{formatLocation({ city, country }) || t("groups.detail.global")}</dd>
+                <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.location")}</dt>
+                <dd className="text-xl font-bold text-ink dark:text-ink-dark">{formatLocation({ city, country }) || t("groups.detail.global")}</dd>
               </div>
               <div className="flex flex-col gap-1">
-                <dt className="text-[11px] font-bold uppercase tracking-widest text-gray-400">{t("groups.detail.platform")}</dt>
-                <dd className="text-xl font-bold text-black dark:text-white">{getPlatform(platform).label}</dd>
+                <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.platform")}</dt>
+                <dd className="text-xl font-bold text-ink dark:text-ink-dark">{getPlatform(platform).label}</dd>
               </div>
             </dl>
 
-            <div className="mt-20">
+            <div className="mt-12 lg:mt-20">
               <a
                 href={meeting_link}
                 target="_blank"
@@ -87,7 +87,7 @@ export default function GroupDetail() {
             </div>
 
             {isOwner(user, group) && (
-              <div className="mt-10 flex flex-wrap gap-4 border-t border-gray-100 pt-6 dark:border-raised-dark">
+              <div className="mt-10 flex flex-wrap gap-4 border-t border-black/5 pt-6 dark:border-white/10">
                 <ButtonLink to={`/groups/${group.id}/edit`} variant="dark">
                   {t("groups.detail.edit")}
                 </ButtonLink>
