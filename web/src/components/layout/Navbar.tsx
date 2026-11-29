@@ -9,7 +9,7 @@ import { withNext } from "../../lib/nextPath";
 import LanguageMenu from "./LanguageMenu";
 import MobileMenu from "./MobileMenu";
 
-const navText = "text-xs font-bold uppercase tracking-widest text-gray-500 transition-colors hover:text-black dark:text-gray-400 dark:hover:text-white";
+const navText = "text-xs font-bold uppercase tracking-widest text-gray-500 transition-colors hover:text-ink dark:text-gray-400 dark:hover:text-ink-dark";
 
 /**
  * Sticky top bar. From `sm` up: logo, language switch, account links, "Create Group".
@@ -29,7 +29,7 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-50 [view-transition-name:site-nav] border-b border-gray-100 bg-white/80 backdrop-blur-md transition-colors duration-300 dark:border-raised-dark dark:bg-raised-dark/80">
       <div className="mx-auto flex h-(--nav-height) max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="mr-4 text-xl font-extrabold tracking-tighter text-black transition-opacity hover:opacity-70 dark:text-white sm:text-3xl">
+        <Link to="/" className="mr-4 text-xl font-extrabold tracking-tighter text-ink transition-opacity hover:opacity-70 dark:text-ink-dark sm:text-3xl">
           UrConnections
         </Link>
 
@@ -56,11 +56,9 @@ export default function Navbar() {
             )}
           </div>
 
-          {pathname === "/create" ? (
-            <Link to="/" className="text-[13px] font-medium text-black transition-opacity hover:opacity-60 dark:text-white">
-              {t("nav.goBack")}
-            </Link>
-          ) : (
+          {/* Not on the create page itself: it would link to where you are, and the form has
+              its own "Cancel and return" link at the top. */}
+          {pathname !== "/create" && (
             <ButtonLink to="/create" size="xs" className="whitespace-nowrap">
               {t("nav.createGroup")}
             </ButtonLink>
@@ -74,7 +72,7 @@ export default function Navbar() {
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
             aria-controls={menuId}
-            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-2xl text-black transition-colors hover:bg-surface dark:text-white dark:hover:bg-surface-dark sm:hidden"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-2xl text-ink transition-colors hover:bg-surface dark:text-ink-dark dark:hover:bg-surface-dark sm:hidden"
           >
             <FiMenu aria-hidden />
           </button>

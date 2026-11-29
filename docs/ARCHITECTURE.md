@@ -114,7 +114,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
   src/
     main.tsx                # initLocale(detectLocale()) first (no flash of English), then: self-hosted Inter (@fontsource-variable/inter) + StrictMode + QueryClientProvider + ToastProvider + <App/> + ReactQueryDevtools
     App.tsx                 # createBrowserRouter route tree; every page but home is `lazy` (own chunk); loaders requireAuth / redirectIfAuth / prefetchGroup; errorElement; hydrateFallbackElement; "*" → PageNotFound
-    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*)
+    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, ink #1d1d1f / ink-dark #f5f5f7 for text, canvas-dark #0b0b0c (dark page background), …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*), .reveal-pending/.reveal-in, .page-glow (soft blue/violet behind the glass cards and footer)
     i18n/                   # translations (own ~100-line layer, no library). See "Languages" in §4
       locales.ts            # LOCALES en/it/de/fr, LOCALE_NAMES, detectLocale() (saved choice → navigator.languages → en), saveLocale() (localStorage "locale")
       i18n.ts               # store (useSyncExternalStore) + useT() → { t, tn, locale } (tn = singular/plural); switchLocale() loads a language chunk, sets <html lang> and saves the choice (detected languages are never saved); initLocale() before the first render (waits at most 3 s for the language file, then starts in English and switches when it arrives); typed MessageKey ("nav.profile")
@@ -125,10 +125,10 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
     components/
       layout/RootLayout.tsx # <ScrollRestoration/> (React Router: top on new pages, restored on Back) + page-loading bar (useNavigation) + <Outlet/>
       layout/RouteError.tsx # errorElement: 404 response → NotFound; missing lazy chunk → "new version, reload"; anything else → "something went wrong"
-      layout/MainLayout.tsx # Navbar + VerifyEmailBanner + <Outlet/> + Footer
+      layout/MainLayout.tsx # Navbar + VerifyEmailBanner + <Outlet/> + Footer, over a fixed .page-glow layer (pages inside it have no background of their own)
       layout/Navbar.tsx     # sticky bar: logo, language (globe + code), avatar + Profile (one link), Sign Out, Create Group; Sign In carries ?next= (the current page). Phones (< sm): logo, Create Group, ☰
       layout/MobileMenu.tsx # the phone menu opened by ☰: native <dialog> (showModal) sliding in from the right; account links, LanguageSelect, Sign Out
-      layout/Footer.tsx     # Explore / Account columns (Sign In, Register → /signup) + LanguageSelect next to the copyright
+      layout/Footer.tsx     # compact: one row (logo · links · LanguageSelect; Sign In/Register or Profile/Sign Out) + copyright line
       layout/LanguageSelect.tsx  # native <select> of LOCALES (names in their own language) → switchLocale(); variant footer | menu
       layout/LanguageMenu.tsx    # the navbar's switch from `sm` up: 🌐 + code pill opening our own panel of LOCALES (disclosure pattern: aria-expanded, ↑↓ Home End, Escape, click outside / Tab away closes)
       ui/                   # the UI kit (Stage 11). Pages build on these; no raw button/input styling in pages
@@ -142,7 +142,9 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         BackLink.tsx        # "‹ Back to …" link
         Avatar.tsx          # picture or initial (sm | md | lg)
         PlatformBadge.tsx   # platform pill with icon + colors (getPlatform)
-        PageHero.tsx        # huge two-line headline ("Your / Profile.") + intro
+        glass.ts            # glass / glassPanel: the translucent surface classes (panels, bands, fields, filter selects) instead of solid grey
+        PageGlow.tsx        # the fixed .page-glow layer behind the glass (MainLayout, AuthLayout)
+        PageHero.tsx        # two-line headline ("Your / Profile.") + intro; size="task": one smaller line for the create/edit forms
         NotFound.tsx        # NotFound ("Not Found" page body) + PageNotFound ("no page at this address": the "*" route and 404 errors)
         ConfirmDialog.tsx   # native <dialog> + showModal(): focus trap, Escape, backdrop click (padding on an inner div, so clicks inside never count as backdrop)
         toast/              # ToastProvider (aria-live region, 3.5 s) + useToast() (React 19 use(context)) + toastContext
@@ -156,6 +158,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
       routeErrors.ts        # isChunkLoadError(error): a lazy page's file failed to download (usually a new deploy)
       pageTitle.ts          # pageTitle(name?) → "name · UrConnections"; pages render <title>{pageTitle(...)}</title> (React 19 hoists it into <head>)
       nextPath.ts           # withNext(path, next) builds ?next=; safeNextPath(next): same-site path or "/" (no open redirect)
+      motion.ts             # revealOnScroll (ref: fade up on first scroll into view, one shared IntersectionObserver, rows staggered), scrollBehavior() / prefersReducedMotion()
       platforms.ts          # UI side of platforms: icon + Tailwind badge colors per PlatformKey; PLATFORMS, getPlatform(key)
     services/
       auth.service.ts       # our API: getMe, register, login, logout, updateProfile, email flows, GOOGLE_SIGN_IN_URL (no tokens in JS: the cookie is httpOnly)
@@ -187,7 +190,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         utils/locationConsent.ts      # read/saveLocationConsent(): "yes" | "no" | null (not asked) in localStorage "locationConsent"
         utils/savedSearch.ts          # read/save/clearSavedSearch(): last home search per tab ("" = user cleared filters)
         components/GroupList.tsx      # home page: FilterBar + server-filtered grid + Load more; error box only when nothing loaded; owns the DeleteGroupDialog
-        components/FilterBar.tsx      # hero + <search> form + sticky selects (aria-labels) + topic pills (aria-pressed); props: filters, onChange, onSearch
+        components/FilterBar.tsx      # hero + <search> form + filter selects (aria-labels; the bar scrolls with the page, not sticky) + topic pills (aria-pressed); props: filters, onChange, onSearch
         components/GroupCard.tsx      # card: badges, Connect / View Details; owner sees Edit + Delete (onDelete prop, no mutation per card)
         components/GroupDetail.tsx    # /groups/:groupId; owner sees Edit Group / Delete Group; 404 → Not Found, other errors → RouteError
         components/DeleteGroupDialog.tsx  # ConfirmDialog + useDeleteGroup + toast; opened with a group, null = closed
@@ -196,7 +199,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         components/CreateGroupPage.tsx  # /create: createGroupSchema via formResolver; platform change clears the link; unverified email → notice + disabled submit
         components/EditGroupPage.tsx  # /groups/:groupId/edit (requireAuth): non-owners see Not Found; platform + link read-only
       profile/
-        components/ProfilePage.tsx    # /profile: Account Information section + "Your Groups" grid (DeleteGroupDialog)
+        components/ProfilePage.tsx    # /profile: Account Information section + "Your Groups" grid, 8 at a time + "Load more" (GROUPS_STEP; DeleteGroupDialog)
         components/ProfileDetails.tsx # read view ⇄ edit form (profileSchema); form filled only on "Edit" (B22); toast on save
         components/ProfileAvatar.tsx  # picture + upload/remove with toasts; quick type/size check (AVATAR_MIME_TYPES, AVATAR_MAX_BYTES)
         api/avatarApi.ts              # uploadAvatar(file) = PUT multipart, removeAvatar() = DELETE; both return the updated user
@@ -211,7 +214,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
 - **Dependency injection:** `createApp(deps)` receives things like `checkDatabase`, so tests use fakes and never need a database or an open port.
 - **Endpoints so far:**
   - `GET /api/health`
-  - `GET /api/groups?query&topic&country&city&platform&cursor&limit`: newest first, `{ items, nextCursor }`. limit 1–50 (default 24); bad values → 400 with `details`
+  - `GET /api/groups?query&topic&country&city&platform&cursor&limit`: newest first, `{ items, nextCursor }`. limit 1–50 (default 20); bad values → 400 with `details`
   - `GET /api/groups/:id`: one group; unknown or malformed id → 404
   - `POST /api/auth/register` → 201 `{ user }` + session cookie (409 email_taken, 400 policy) · `POST /api/auth/login` → 200 `{ user }` (401 invalid_credentials, 429) · `POST /api/auth/logout` → 204 · `GET /api/auth/me` → `{ user | null }` (no-store)
   - `PATCH /api/users/me` → `{ user }` (401 without a session; a city outside its country → 400) · `GET /api/users/me/groups` → `{ items }`
@@ -244,6 +247,7 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 - `hydrateFallbackElement: <PageSpinner/>` on the root route shows a spinner while loaders and lazy pages load on the first page load. On later navigations the current page stays visible and `RootLayout` shows a thin progress bar (after 150 ms).
 - Unknown addresses render `NotFound` (`*` route). Errors (a loader throws, a chunk fails to download, a render crash) render `RouteError`.
 - Page changes cross-fade (View Transitions API): `App.tsx` wraps `router.navigate` so every navigation that changes the pathname gets `viewTransition: true` (filter changes, which only change `?params`, don't); the fade is styled in `index.css`, and the navbar (`view-transition-name: site-nav`) stays put. Off for `prefers-reduced-motion`; browsers without the API switch pages as before.
+- Same-page links (the logo or "All groups" while on `/`) glide to the top instead of jumping: the same `router.navigate` wrapper sets `preventScrollReset` and calls `window.scrollTo({ behavior: "smooth" })`. Navigations that already keep the scroll (filter changes) are left alone. Group cards (`GroupCard`, home and profile) fade up as they first scroll into view (`revealOnScroll`, `lib/motion.ts`); cards already on screen when the page opens show at once. Both respect `prefers-reduced-motion`.
 - `RootLayout` renders React Router's `<ScrollRestoration/>`. Each page sets its tab title with a React 19 `<title>` element (`lib/pageTitle.ts`).
 
 ## 3. Data layer

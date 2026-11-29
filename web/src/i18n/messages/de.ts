@@ -30,7 +30,6 @@ export default {
     // "Login" (common in German): "Anmelden" + "Neue Gruppe" is too wide on 360px phones.
     signIn: "Login",
     signOut: "Abmelden",
-    goBack: "Zurück",
     // "Neue Gruppe": "Gruppe erstellen" next to "Anmelden" is too wide for a 390px phone.
     createGroup: "Neue Gruppe",
     loadingPage: "Seite wird geladen",
@@ -42,11 +41,8 @@ export default {
   },
   footer: {
     // "Gruppen", not "Entdecken": the wider word overflowed 360px phones (spaced capitals).
-    explore: "Gruppen",
     allGroups: "Alle Gruppen",
     createGroup: "Gruppe erstellen",
-    tagline: "Eine Premium-Plattform für fokussierte Communities und berufliches Networking. Finde deine Leute, überall auf der Welt.",
-    account: "Konto",
     profile: "Profil",
     signIn: "Anmelden",
     signOut: "Abmelden",
@@ -83,9 +79,9 @@ export default {
     list: {
       pageSpinner: "Wird vorbereitet",
       exploreTopic: "{topic} entdecken",
-      exploreFeatured: "Empfohlene Gruppen",
-      available_one: "{count} Gruppe in deinem Netzwerk",
-      available_other: "{count} Gruppen in deinem Netzwerk",
+      exploreFeatured: "Neueste Gruppen",
+      available_one: "{count} Gruppe gefunden",
+      available_other: "{count} Gruppen gefunden",
       detecting: "Standort wird ermittelt",
       locationQuestion: "Gruppen in deiner Nähe anzeigen? Dafür schätzen wir Land und Stadt anhand deiner IP-Adresse über den Dienst ipapi.co.",
       locationAccept: "Standort verwenden",
@@ -102,20 +98,19 @@ export default {
       heroLead: "Finde deine",
       // "Leute", not "Verbindungen": that word is wider than a phone at the hero's font size.
       heroAccent: "Leute.",
-      heroIntro: "Entdecke ausgewählte Communities für Wachstum, Lernen und lokales Networking.",
+      heroIntro: "Finde Lern- und Interessengruppen in deiner Nähe oder online und tritt mit einem Klick bei.",
       searchLabel: "Gruppen suchen",
-      searchPlaceholder: "Finde deine Gruppe nach Interesse",
+      searchPlaceholder: "Gruppen suchen…",
       search: "Suchen",
       platform: "Plattform",
       topic: "Thema",
-      global: "Weltweit",
+      global: "Alle Länder",
       allCities: "Alle Städte",
       allPlatforms: "Alle Plattformen",
     },
     card: {
       delete: "{title} löschen",
       edit: "{title} bearbeiten",
-      viewDetails: "Details ansehen",
     },
     detail: {
       loading: "Details werden geladen",
@@ -148,14 +143,14 @@ export default {
       link: "Gruppenlink",
       selectPlatformFirst: "Zuerst eine Plattform auswählen",
       description: "Gruppenbeschreibung",
-      descriptionPlaceholder: "Was ist das Ziel dieser Gruppe?",
+      descriptionPlaceholder: "Worum geht es in der Gruppe?",
       descriptionHint: "20 bis 200 Zeichen.",
     },
     create: {
       tabTitle: "Gruppe erstellen",
       heroLead: "Starte deine",
       intro: "Gestalte einen Premium-Raum für gezieltes Wachstum und echte Verbindungen.",
-      submit: "Gruppe starten",
+      submit: "Gruppe erstellen",
       unverified: "Bitte bestätige zuerst deine E-Mail-Adresse: Öffne den Link aus unserer E-Mail (oder nutze oben „E-Mail erneut senden“) und komm dann zurück.",
     },
     edit: {

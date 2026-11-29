@@ -6,10 +6,10 @@ import { ButtonLink } from "./Button";
 export function NotFound({ message }: { message?: string }) {
   const { t } = useT();
   return (
-    <div className="flex min-h-[60vh] items-center justify-center bg-white p-20 dark:bg-black">
+    <div className="flex min-h-[60vh] items-center justify-center p-16">
       <title>{pageTitle(t("notFound.pageTitle"))}</title>
       <div className="text-center">
-        <h1 className="mb-4 text-4xl font-black tracking-tighter text-black dark:text-white">{t("notFound.heading")}</h1>
+        <h1 className="mb-4 text-4xl font-black tracking-tighter text-ink dark:text-ink-dark">{t("notFound.heading")}</h1>
         {message && <p className="mb-6 text-gray-500 dark:text-gray-400">{message}</p>}
         <ButtonLink to="/" variant="dark" size="sm">
           {t("common.returnHome")}

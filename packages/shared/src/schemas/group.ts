@@ -62,7 +62,7 @@ export const groupSchema = groupFields.extend({
 
 /**
  * Query parameters of GET /api/groups. Everything is optional; omitted = no filter.
- * Query strings are always text, so `limit` is coerced from "24" to 24.
+ * Query strings are always text, so `limit` is coerced from "20" to 20.
  */
 export const groupListQuerySchema = z.object({
   query: z.string().trim().max(100).optional(), // searched in title and description
@@ -71,7 +71,7 @@ export const groupListQuerySchema = z.object({
   city: z.string().max(100).optional(),
   platform: z.enum(PLATFORM_KEYS).optional(),
   cursor: z.uuid().optional(), // id of the last group of the previous page
-  limit: z.coerce.number().int().min(1).max(50).default(24),
+  limit: z.coerce.number().int().min(1).max(50).default(20), // 20 = five full rows of the home grid's 4 columns
 });
 
 /** One page of groups. `nextCursor` is null on the last page. */

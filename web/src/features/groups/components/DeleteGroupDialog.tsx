@@ -45,7 +45,7 @@ export default function DeleteGroupDialog({ group, onClose, onDeleted }: DeleteG
       onConfirm={confirm}
       onCancel={onClose}
     >
-      <strong className="text-black dark:text-white">{group?.title}</strong> {t("groups.deleteDialog.body")}
+      <strong className="text-ink dark:text-ink-dark">{group?.title}</strong> {t("groups.deleteDialog.body")}
     </ConfirmDialog>
   );
 }

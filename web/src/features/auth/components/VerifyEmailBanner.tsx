@@ -18,7 +18,7 @@ export default function VerifyEmailBanner() {
 
   return (
     <div role="status" className="w-full border-b border-accent/20 bg-accent/5 px-6 py-3">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm font-medium text-black dark:text-white">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm font-medium text-ink dark:text-ink-dark">
         <span>
           {before}
           <span className="font-bold">{user.email}</span>

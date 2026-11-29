@@ -14,13 +14,12 @@ export default function GoogleSignIn() {
 
   return (
     <>
-      <div className="relative my-10 flex items-center justify-center">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-gray-100 dark:border-raised-dark" />
-        </div>
-        <span className="relative bg-white px-4 text-[11px] font-bold uppercase tracking-widest text-gray-400 dark:bg-black">
-          {t("auth.orContinueWith")}
-        </span>
+      {/* A line on each side of the text, not one line under a white patch: the page glow
+          shows through, and a patch would show as a white box. */}
+      <div className="my-10 flex items-center gap-4">
+        <div className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+        <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{t("auth.orContinueWith")}</span>
+        <div className="h-px flex-1 bg-black/10 dark:bg-white/10" />
       </div>
       {/* A plain <a>, not a router Link or fetch(): the whole page travels to Google and back.
           The API answers with a redirect to Google; Google then redirects back to the API. */}
