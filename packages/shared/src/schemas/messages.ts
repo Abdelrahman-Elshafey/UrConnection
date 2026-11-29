@@ -11,6 +11,7 @@
  */
 export const VALIDATION_MESSAGES = {
   emailInvalid: "Please enter a valid email address.",
+  emailMax: "Email address is too long.",
   passwordMin: "Password must be at least 8 characters.",
   passwordMax: "Password is too long.",
   passwordLower: "Password must contain at least one lowercase (a-z).",

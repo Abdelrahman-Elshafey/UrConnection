@@ -10,7 +10,7 @@ export const profileFields = {
   display_name: z.string().trim().max(100, VALIDATION_MESSAGES.nameMax),
   phone: z.string().trim().max(30, VALIDATION_MESSAGES.phoneMax),
   country: z.string().refine((value) => value === "" || isCountry(value), VALIDATION_MESSAGES.countryFromList),
-  city: z.string().max(100),
+  city: z.string().max(100, VALIDATION_MESSAGES.cityMax),
 };
 
 /** The profile edit form: all four fields, always sent as strings. */

@@ -255,6 +255,7 @@ export default {
   },
   validation: {
     emailInvalid: "Inserisci un indirizzo email valido.",
+    emailMax: "L'indirizzo email è troppo lungo.",
     passwordMin: "La password deve contenere almeno 8 caratteri.",
     passwordMax: "La password è troppo lunga.",
     passwordLower: "La password deve contenere almeno una lettera minuscola (a-z).",

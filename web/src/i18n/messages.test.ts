@@ -1,4 +1,12 @@
-import { VALIDATION_MESSAGES } from "@urconnections/shared";
+import {
+  createGroupSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  profileSchema,
+  resetPasswordFormSchema,
+  signupSchema,
+  VALIDATION_MESSAGES,
+} from "@urconnections/shared";
 import { describe, expect, it } from "vitest";
 import de from "./messages/de";
 import { en, type Messages } from "./messages/en";
@@ -58,5 +66,25 @@ describe("shared validation messages", () => {
   it("are unique", () => {
     const sentences = Object.values(VALIDATION_MESSAGES);
     expect(new Set(sentences).size).toBe(sentences.length);
+  });
+
+  // A rule without its own message shows zod's built-in English text in every language.
+  // Too-long values break every length limit at once; each message must come from the table.
+  it("cover every form rule (too-long values)", () => {
+    const long = "x".repeat(1000);
+    const longEmail = `${"a".repeat(300)}@example.com`;
+    const known = new Set<string>(Object.values(VALIDATION_MESSAGES));
+    const inputs: [string, { safeParse: (input: unknown) => { error?: { issues: { message: string }[] } } }, unknown][] = [
+      ["login", loginSchema, { email: longEmail, password: long }],
+      ["signup", signupSchema, { email: longEmail, password: long, confirmPassword: long, display_name: long, phone: long, country: long, city: long }],
+      ["forgot", forgotPasswordSchema, { email: longEmail }],
+      ["reset", resetPasswordFormSchema, { password: long, confirmPassword: long }],
+      ["profile", profileSchema, { display_name: long, phone: long, country: long, city: long }],
+      ["group", createGroupSchema, { title: long, description: long, topic: long, platform: long, meeting_link: long, country: long, city: long }],
+    ];
+    const unknown = inputs.flatMap(([name, schema, input]) =>
+      (schema.safeParse(input).error?.issues ?? []).filter((issue) => !known.has(issue.message)).map((issue) => `${name}: ${issue.message}`),
+    );
+    expect(unknown).toEqual([]);
   });
 });
