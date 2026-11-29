@@ -9,7 +9,7 @@ export default function MainLayout() {
   return (
     // isolate: a new stacking context, so the glow's -z-10 stays above this background and
     // below everything else.
-    <div className="isolate flex min-h-screen flex-col bg-white transition-colors duration-200 selection:bg-accent selection:text-white dark:bg-black">
+    <div className="isolate flex min-h-screen flex-col bg-white transition-colors duration-200 selection:bg-accent selection:text-white dark:bg-canvas-dark">
       {/* Pages inside this layout have no background of their own, so the glow shows through. */}
       <PageGlow />
       <Navbar />

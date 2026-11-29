@@ -49,9 +49,9 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
 
   return (
     <>
-      {/* No background of its own: the page glow shows through. Compact (py-12, mb-10, the
+      {/* No background of its own: the page glow shows through. Compact (py-10/16, mb-10, the
           smaller PageHero), so the first row of groups shows on a laptop's first screen. */}
-      <section className="relative w-full overflow-hidden py-12 md:py-14">
+      <section className="relative w-full overflow-hidden py-10 md:py-16">
         <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-4">
           <PageHero
             lead={t("groups.filters.heroLead")}

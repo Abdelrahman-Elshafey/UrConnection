@@ -81,7 +81,7 @@ export default function SignupPage() {
 
       <GoogleSignIn />
 
-      <p className="mt-12 text-center text-xs font-bold text-gray-500 dark:text-gray-400">
+      <p className="mt-10 text-center text-xs font-bold text-gray-500 dark:text-gray-400">
         {t("auth.signup.haveAccount")}{" "}
         <Link to={withNext("/login", searchParams.get("next"))} className="ml-1 border-b border-current text-ink hover:text-accent dark:text-ink-dark">
           {t("auth.signup.signIn")}

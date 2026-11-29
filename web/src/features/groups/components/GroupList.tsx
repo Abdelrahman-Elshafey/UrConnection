@@ -81,7 +81,7 @@ export default function GroupList() {
         {/* Location detection sends the visitor's IP address to ipapi.co: ask first (useGroupFilters). */}
         {askLocation && (
           <section
-            className="animate-fade-in mx-2 mb-12 flex flex-col items-start gap-6 rounded-4xl border border-black/5 bg-white/60 p-6 shadow-lg shadow-black/5 dark:border-white/10 dark:bg-white/5 md:flex-row md:items-center md:justify-between md:p-8"
+            className="animate-fade-in mx-2 mb-10 flex flex-col items-start gap-6 rounded-4xl border border-black/5 bg-white/60 p-6 shadow-lg shadow-black/5 dark:border-white/10 dark:bg-white/5 md:flex-row md:items-center md:justify-between md:p-8"
           >
             <p className="flex items-start gap-4 text-sm font-medium leading-relaxed text-gray-600 dark:text-gray-300 md:text-base">
               <FiMapPin aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
@@ -99,7 +99,7 @@ export default function GroupList() {
         )}
 
         {listFailed ? (
-          <div className="mx-auto w-full max-w-2xl rounded-[40px] bg-surface p-12 text-center dark:bg-raised-dark">
+          <div className="mx-auto w-full max-w-2xl rounded-[40px] border border-black/5 bg-white/60 p-10 text-center shadow-lg shadow-black/5 dark:border-white/10 dark:bg-white/5">
             <p className="mb-8 font-medium text-gray-500 dark:text-gray-400">{errorMessage(error)}</p>
             <Button onClick={() => refetch()} size="sm">
               {t("groups.list.retry")}
@@ -114,7 +114,7 @@ export default function GroupList() {
             ))}
 
             {groups.length === 0 && (
-              <div className="col-span-full py-30 text-center">
+              <div className="col-span-full py-16 text-center">
                 <h3 className="mb-6 text-4xl font-black tracking-tighter text-ink dark:text-ink-dark md:text-6xl">{t("groups.list.emptyTitle")}</h3>
                 <p className="mx-auto mb-10 max-w-sm px-6 text-lg font-medium leading-relaxed text-gray-500 dark:text-gray-400">
                   {t("groups.list.emptyBody")}

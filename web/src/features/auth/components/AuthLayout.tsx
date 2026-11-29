@@ -17,11 +17,11 @@ export default function AuthLayout({ title, subtitle, tabTitle, children }: Auth
   const { t } = useT();
   return (
     // isolate + PageGlow: the same soft backdrop as the rest of the site.
-    <div className="isolate flex min-h-screen flex-col justify-center bg-white px-6 py-20 dark:bg-black">
+    <div className="isolate flex min-h-screen flex-col justify-center bg-white px-6 py-16 dark:bg-canvas-dark">
       <PageGlow />
       <title>{pageTitle(tabTitle ?? title)}</title>
       <div className="mx-auto w-full max-w-md">
-        <BackLink to="/" className="mb-12">
+        <BackLink to="/" className="mb-10">
           {t("auth.back")}
         </BackLink>
         <h1 className="mb-4 text-5xl font-black leading-[0.9] tracking-tighter text-ink dark:text-ink-dark md:text-6xl">{title}</h1>

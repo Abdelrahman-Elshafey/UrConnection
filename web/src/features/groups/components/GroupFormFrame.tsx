@@ -25,13 +25,14 @@ interface GroupFormFrameProps {
 export default function GroupFormFrame({ tabTitle, heroLead, intro, cancelTo, submitLabel, isPending, error, blockedMessage, onSubmit, children }: GroupFormFrameProps) {
   const { t } = useT();
   return (
-    <div className="min-h-screen w-full px-4 pb-25 pt-12">
+    <div className="min-h-screen w-full px-4 pb-16 pt-10">
       <title>{pageTitle(tabTitle)}</title>
       <div className="mx-auto flex max-w-7xl flex-col items-center">
-        <BackLink to={cancelTo} className="mb-10 self-start lg:ml-20">
-          {t("groups.form.cancel")}
-        </BackLink>
-        <PageHero lead={heroLead} accent={t("groups.form.heroAccent")} intro={intro} className="mb-14 w-full max-w-5xl" />
+        {/* In the form's own column, so the link lines up with the title and the fields. */}
+        <div className="mb-6 w-full max-w-5xl">
+          <BackLink to={cancelTo}>{t("groups.form.cancel")}</BackLink>
+        </div>
+        <PageHero lead={heroLead} accent={t("groups.form.heroAccent")} intro={intro} size="task" className="mb-10 w-full max-w-5xl" />
 
         {blockedMessage && <Notice className="mb-10 w-full max-w-5xl">{blockedMessage}</Notice>}
         {error && (
@@ -40,7 +41,7 @@ export default function GroupFormFrame({ tabTitle, heroLead, intro, cancelTo, su
           </Notice>
         )}
 
-        <form onSubmit={onSubmit} noValidate className="grid w-full max-w-5xl grid-cols-1 gap-x-20 gap-y-12 md:grid-cols-2">
+        <form onSubmit={onSubmit} noValidate className="grid w-full max-w-5xl grid-cols-1 gap-x-16 gap-y-10 md:grid-cols-2">
           {children}
           <div className="pt-10 md:col-span-2">
             <Button type="submit" size="lg" block disabled={!!blockedMessage} loading={isPending}>

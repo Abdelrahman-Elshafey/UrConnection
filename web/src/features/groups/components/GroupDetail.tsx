@@ -53,8 +53,8 @@ export default function GroupDetail() {
         <div className="pointer-events-none absolute -bottom-44 -right-44 h-[600px] w-[600px] rounded-full bg-accent opacity-10 blur-[150px] dark:opacity-5" />
       </section>
 
-      <section className="w-full px-6 py-12">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-44">
+      <section className="w-full px-6 py-10 lg:py-16">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-44">
           <div className="space-y-10">
             <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.description")}</h2>
             <p className="whitespace-pre-wrap wrap-break-word text-2xl font-medium leading-relaxed tracking-tight text-ink dark:text-ink-dark md:text-3xl">
@@ -74,7 +74,7 @@ export default function GroupDetail() {
               </div>
             </dl>
 
-            <div className="mt-12 lg:mt-20">
+            <div className="mt-10 lg:mt-16">
               <a
                 href={meeting_link}
                 target="_blank"

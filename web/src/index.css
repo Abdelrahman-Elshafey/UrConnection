@@ -21,6 +21,10 @@
      white or black screen (text-ink, dark:text-ink-dark). Same look, less eye strain. */
   --color-ink: #1d1d1f;
   --color-ink-dark: #f5f5f7;
+  /* Dark-mode page background: a very dark grey, not pure black. Near-white text on #000 is
+     so contrasty that letters seem to glow ("halation"), worst for people with astigmatism.
+     Still darker than surface-dark (#111) and raised-dark (#1d1d1f), so layers keep their order. */
+  --color-canvas-dark: #0b0b0c;
 }
 
 @layer base {
@@ -32,7 +36,7 @@
 
   html, body {
     font-family: var(--font-sans);
-    @apply bg-white text-black dark:bg-black dark:text-white transition-colors duration-200 ease-in-out;
+    @apply bg-white text-ink dark:bg-canvas-dark dark:text-ink-dark transition-colors duration-200 ease-in-out;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

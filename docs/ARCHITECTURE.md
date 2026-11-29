@@ -114,7 +114,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
   src/
     main.tsx                # initLocale(detectLocale()) first (no flash of English), then: self-hosted Inter (@fontsource-variable/inter) + StrictMode + QueryClientProvider + ToastProvider + <App/> + ReactQueryDevtools
     App.tsx                 # createBrowserRouter route tree; every page but home is `lazy` (own chunk); loaders requireAuth / redirectIfAuth / prefetchGroup; errorElement; hydrateFallbackElement; "*" → PageNotFound
-    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, ink #1d1d1f / ink-dark #f5f5f7 for text, …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*), .reveal-pending/.reveal-in, .page-glow (soft blue/violet behind the glass cards and footer)
+    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, ink #1d1d1f / ink-dark #f5f5f7 for text, canvas-dark #0b0b0c (dark page background), …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*), .reveal-pending/.reveal-in, .page-glow (soft blue/violet behind the glass cards and footer)
     i18n/                   # translations (own ~100-line layer, no library). See "Languages" in §4
       locales.ts            # LOCALES en/it/de/fr, LOCALE_NAMES, detectLocale() (saved choice → navigator.languages → en), saveLocale() (localStorage "locale")
       i18n.ts               # store (useSyncExternalStore) + useT() → { t, tn, locale } (tn = singular/plural); switchLocale() loads a language chunk, sets <html lang> and saves the choice (detected languages are never saved); initLocale() before the first render (waits at most 3 s for the language file, then starts in English and switches when it arrives); typed MessageKey ("nav.profile")
@@ -144,7 +144,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         PlatformBadge.tsx   # platform pill with icon + colors (getPlatform)
         glass.ts            # glass / glassPanel: the translucent surface classes (panels, bands, fields, filter selects) instead of solid grey
         PageGlow.tsx        # the fixed .page-glow layer behind the glass (MainLayout, AuthLayout)
-        PageHero.tsx        # huge two-line headline ("Your / Profile.") + intro
+        PageHero.tsx        # two-line headline ("Your / Profile.") + intro; size="task": one smaller line for the create/edit forms
         NotFound.tsx        # NotFound ("Not Found" page body) + PageNotFound ("no page at this address": the "*" route and 404 errors)
         ConfirmDialog.tsx   # native <dialog> + showModal(): focus trap, Escape, backdrop click (padding on an inner div, so clicks inside never count as backdrop)
         toast/              # ToastProvider (aria-live region, 3.5 s) + useToast() (React 19 use(context)) + toastContext

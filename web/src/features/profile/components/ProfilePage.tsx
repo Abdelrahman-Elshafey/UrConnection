@@ -48,7 +48,7 @@ export default function ProfilePage() {
       <div className="mx-auto max-w-7xl">
         <PageHero lead={t("profile.page.heroLead")} accent={t("profile.page.heroAccent")} intro={t("profile.page.intro")} className="mb-10" />
 
-        <section className="mb-24 grid grid-cols-1 gap-12 lg:grid-cols-3">
+        <section className="mb-16 grid grid-cols-1 gap-10 lg:grid-cols-3">
           <SectionIntro title={t("profile.page.accountTitle")}>{t("profile.page.accountIntro")}</SectionIntro>
           <div className={cx("space-y-10 rounded-[40px] p-10 md:p-16 lg:col-span-2", glassPanel)}>
             <div className="flex justify-center border-b border-black/5 pb-6 dark:border-white/10">
@@ -59,7 +59,7 @@ export default function ProfilePage() {
         </section>
 
         <section>
-          <div className="mb-12">
+          <div className="mb-10">
             <h2 className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">{t("profile.page.groupsTitle")}</h2>
             <p className="text-4xl font-black tracking-tighter text-ink dark:text-ink-dark md:text-5xl">{t("profile.page.groupsHeading")}</p>
           </div>
@@ -86,7 +86,7 @@ export default function ProfilePage() {
               )}
             </>
           ) : (
-            <div className={cx("rounded-[40px] p-12 text-center md:p-20", glassPanel)}>
+            <div className={cx("rounded-[40px] p-10 text-center md:p-16", glassPanel)}>
               <p className="mb-8 text-2xl font-bold text-gray-500 dark:text-gray-400">{t("profile.page.empty")}</p>
               <ButtonLink to="/create" size="lg">
                 {t("profile.page.emptyCta")}
