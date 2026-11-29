@@ -142,6 +142,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         BackLink.tsx        # "‹ Back to …" link
         Avatar.tsx          # picture or initial (sm | md | lg)
         PlatformBadge.tsx   # platform pill with icon + colors (getPlatform)
+        GlassSelect.tsx     # our dropdown: glass list in every browser, select-only combobox a11y (keyboard, type-ahead), a hidden native <select> keeps the value (react-hook-form register / value+onChange work unchanged); used by SelectField and the home filters
         glass.ts            # glass / glassPanel: the translucent surface classes (panels, bands, fields, filter selects) instead of solid grey
         PageGlow.tsx        # the fixed .page-glow layer behind the glass (MainLayout, AuthLayout)
         PageHero.tsx        # two-line headline ("Your / Profile.") + intro; size="task": one smaller line for the create/edit forms
