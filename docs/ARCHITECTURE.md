@@ -114,7 +114,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
   src/
     main.tsx                # initLocale(detectLocale()) first (no flash of English), then: self-hosted Inter (@fontsource-variable/inter) + StrictMode + QueryClientProvider + ToastProvider + <App/> + ReactQueryDevtools
     App.tsx                 # createBrowserRouter route tree; every page but home is `lazy` (own chunk); loaders requireAuth / redirectIfAuth / prefetchGroup; errorElement; hydrateFallbackElement; "*" → PageNotFound
-    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*)
+    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*), .reveal-pending/.reveal-in
     i18n/                   # translations (own ~100-line layer, no library). See "Languages" in §4
       locales.ts            # LOCALES en/it/de/fr, LOCALE_NAMES, detectLocale() (saved choice → navigator.languages → en), saveLocale() (localStorage "locale")
       i18n.ts               # store (useSyncExternalStore) + useT() → { t, tn, locale } (tn = singular/plural); switchLocale() loads a language chunk, sets <html lang> and saves the choice (detected languages are never saved); initLocale() before the first render (waits at most 3 s for the language file, then starts in English and switches when it arrives); typed MessageKey ("nav.profile")
@@ -156,6 +156,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
       routeErrors.ts        # isChunkLoadError(error): a lazy page's file failed to download (usually a new deploy)
       pageTitle.ts          # pageTitle(name?) → "name · UrConnections"; pages render <title>{pageTitle(...)}</title> (React 19 hoists it into <head>)
       nextPath.ts           # withNext(path, next) builds ?next=; safeNextPath(next): same-site path or "/" (no open redirect)
+      motion.ts             # revealOnScroll (ref: fade up on first scroll into view, one shared IntersectionObserver, rows staggered), scrollBehavior() / prefersReducedMotion()
       platforms.ts          # UI side of platforms: icon + Tailwind badge colors per PlatformKey; PLATFORMS, getPlatform(key)
     services/
       auth.service.ts       # our API: getMe, register, login, logout, updateProfile, email flows, GOOGLE_SIGN_IN_URL (no tokens in JS: the cookie is httpOnly)
@@ -244,6 +245,7 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 - `hydrateFallbackElement: <PageSpinner/>` on the root route shows a spinner while loaders and lazy pages load on the first page load. On later navigations the current page stays visible and `RootLayout` shows a thin progress bar (after 150 ms).
 - Unknown addresses render `NotFound` (`*` route). Errors (a loader throws, a chunk fails to download, a render crash) render `RouteError`.
 - Page changes cross-fade (View Transitions API): `App.tsx` wraps `router.navigate` so every navigation that changes the pathname gets `viewTransition: true` (filter changes, which only change `?params`, don't); the fade is styled in `index.css`, and the navbar (`view-transition-name: site-nav`) stays put. Off for `prefers-reduced-motion`; browsers without the API switch pages as before.
+- Same-page links (the logo or "All groups" while on `/`) glide to the top instead of jumping: the same `router.navigate` wrapper sets `preventScrollReset` and calls `window.scrollTo({ behavior: "smooth" })`. Navigations that already keep the scroll (filter changes) are left alone. Group cards (`GroupCard`, home and profile) fade up as they first scroll into view (`revealOnScroll`, `lib/motion.ts`); cards already on screen when the page opens show at once. Both respect `prefers-reduced-motion`.
 - `RootLayout` renders React Router's `<ScrollRestoration/>`. Each page sets its tab title with a React 19 `<title>` element (`lib/pageTitle.ts`).
 
 ## 3. Data layer

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { PlatformBadge } from "../../../components/ui/PlatformBadge";
 import { useT } from "../../../i18n/i18n";
 import { formatLocation, isOwner } from "../../../lib/format";
+import { revealOnScroll } from "../../../lib/motion";
 import { useUser } from "../../auth/hooks/useUser";
 
 interface GroupCardProps {
@@ -24,7 +25,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
   const owner = isOwner(user, group);
 
   return (
-    <article className="group relative flex min-w-70 max-w-70 flex-col overflow-hidden rounded-4xl border border-gray-200 bg-surface px-6 pb-3 pt-6 shadow-lg transition duration-200 hover:scale-105 hover:border-gray-300 hover:shadow-2xl dark:border-black dark:bg-surface-dark dark:hover:border-line-dark">
+    <article ref={revealOnScroll} className="group relative flex min-w-70 max-w-70 flex-col overflow-hidden rounded-4xl border border-gray-200 bg-surface px-6 pb-3 pt-6 shadow-lg transition duration-200 hover:scale-105 hover:border-gray-300 hover:shadow-2xl dark:border-black dark:bg-surface-dark dark:hover:border-line-dark">
       {/* One line, always: badges that don't fit truncate instead of wrapping, so every card's
           header has the same height (owner or not, short or long platform name). */}
       <div className="mb-8 flex items-center gap-2">

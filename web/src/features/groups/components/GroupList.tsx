@@ -5,6 +5,7 @@ import { Button } from "../../../components/ui/Button";
 import { PageSpinner } from "../../../components/ui/Spinner";
 import { useErrorText } from "../../../i18n/errors";
 import { useT } from "../../../i18n/i18n";
+import { scrollBehavior } from "../../../lib/motion";
 import { pageTitle } from "../../../lib/pageTitle";
 import { useGroupFilters } from "../hooks/useGroupFilters";
 import { useGroups } from "../hooks/useGroups";
@@ -37,7 +38,7 @@ export default function GroupList() {
         onChange={setFilter}
         onSearch={(query) => {
           setFilter("query", query);
-          resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          resultsRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
         }}
       />
 
@@ -80,7 +81,7 @@ export default function GroupList() {
         {/* Location detection sends the visitor's IP address to ipapi.co: ask first (useGroupFilters). */}
         {askLocation && (
           <section
-            className="animate-fade-in mx-2 mb-12 flex flex-col items-start gap-6 rounded-[32px] bg-surface p-6 dark:bg-raised-dark md:flex-row md:items-center md:justify-between md:p-8"
+            className="animate-fade-in mx-2 mb-12 flex flex-col items-start gap-6 rounded-4xl bg-surface p-6 dark:bg-raised-dark md:flex-row md:items-center md:justify-between md:p-8"
           >
             <p className="flex items-start gap-4 text-sm font-medium leading-relaxed text-gray-600 dark:text-gray-300 md:text-base">
               <FiMapPin aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent" />

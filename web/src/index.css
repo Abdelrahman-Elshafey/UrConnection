@@ -93,6 +93,28 @@
   .nav-progress { animation: none; opacity: 1; transform: scaleX(0.6); }
 }
 
+/* Reveal on scroll (revealOnScroll in lib/motion.ts): elements below the screen wait
+   invisible, then fade up when they scroll into view. An animation, not a transition, so it
+   never clashes with an element's own hover transition (the cards' hover scale), and
+   `backwards` keeps the first frame during the stagger delay. Nothing stays applied after it
+   ends. The `translate` property, not transform: hover effects use `scale`, a separate one. */
+@keyframes reveal-in {
+  from { opacity: 0; translate: 0 24px; }
+}
+
+.reveal-pending {
+  opacity: 0;
+}
+
+.reveal-in {
+  animation: reveal-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-pending { opacity: 1; }
+  .reveal-in { animation: none; }
+}
+
 /* Page changes (View Transitions, turned on for every navigation in App.tsx). During the
    change the browser shows two pictures, the old page (::view-transition-old) and the new
    one (::view-transition-new), and animates them like normal elements. "root" is the whole
