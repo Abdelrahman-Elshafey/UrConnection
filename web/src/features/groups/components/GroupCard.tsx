@@ -1,6 +1,7 @@
 import type { Group } from "@urconnections/shared";
 import { FiEdit2, FiMapPin, FiTrash2 } from "react-icons/fi";
-import { Link } from "react-router";
+import type { MouseEvent } from "react";
+import { Link, useNavigate } from "react-router";
 import { PlatformBadge } from "../../../components/ui/PlatformBadge";
 import { useT } from "../../../i18n/i18n";
 import { formatLocation, isOwner } from "../../../lib/format";
@@ -23,9 +24,27 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
   const { t } = useT();
   const location = formatLocation({ city, country });
   const owner = isOwner(user, group);
+  const navigate = useNavigate();
+
+  /**
+   * The whole card is clickable: a click on its empty space opens the group's page, like
+   * "View Details" (which stays the keyboard and screen-reader way in). Its own links and
+   * buttons keep their action, and a click that ends a text selection is left alone.
+   */
+  const openDetails = (event: MouseEvent<HTMLElement>) => {
+    if ((event.target as HTMLElement).closest("a, button")) return;
+    if (window.getSelection()?.toString()) return;
+    navigate(`/groups/${id}`);
+  };
 
   return (
-    <article ref={revealOnScroll} className="group relative flex min-w-70 max-w-70 flex-col overflow-hidden rounded-4xl border border-black/5 bg-white/60 px-6 pb-3 pt-6 shadow-lg shadow-black/5 transition duration-200 hover:scale-105 hover:bg-white/85 hover:shadow-xl dark:border-white/10 dark:bg-white/5 dark:shadow-black/40 dark:hover:bg-white/8">
+    // Hover, light mode: the glass fills with a very light grey (surface, #f5f5f7), just enough
+    // to set the card apart, easing in over 300 ms together with the lift and the shadow.
+    <article
+      ref={revealOnScroll}
+      onClick={openDetails}
+      className="group relative flex min-w-70 max-w-70 cursor-pointer flex-col overflow-hidden rounded-4xl border border-black/5 bg-white/60 px-6 pb-3 pt-6 shadow-lg shadow-black/5 transition duration-300 ease-out hover:scale-105 hover:border-black/10 hover:bg-surface/90 hover:shadow-xl dark:border-white/10 dark:bg-white/5 dark:shadow-black/40 dark:hover:border-white/15 dark:hover:bg-white/8"
+    >
       {/* One line, always: badges that don't fit truncate instead of wrapping, so every card's
           header has the same height (owner or not, short or long platform name). */}
       <div className="mb-8 flex items-center gap-2">

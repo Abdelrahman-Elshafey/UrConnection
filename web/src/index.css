@@ -45,9 +45,19 @@
     overflow: hidden;
   }
 
-  /* Universal interactive cursor */
-  button, select, a, [role="button"], .cursor-pointer {
+  /* The pointing hand on everything that does something when clicked, in every theme
+     (browsers show it only for links by default). Disabled controls say "not allowed"; a
+     button that is busy (Button with `loading` shows a spinner, role="status") says "wait". */
+  button, select, a[href], summary, [role="button"], [role="menuitem"], [role="option"], [role="tab"],
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"], [type="range"], [type="color"]),
+  .cursor-pointer {
     @apply cursor-pointer;
+  }
+  :disabled, [aria-disabled="true"] {
+    @apply cursor-not-allowed;
+  }
+  button:disabled:has([role="status"]) {
+    @apply cursor-progress;
   }
   
   /* Hide scrollbar but keep functionality */
