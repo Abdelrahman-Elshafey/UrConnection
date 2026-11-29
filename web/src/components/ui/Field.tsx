@@ -29,10 +29,11 @@ interface FieldOwnProps {
 
 const controlClass = (invalid: boolean, onSurface = false) =>
   cx(
-    "w-full rounded-2xl border-2 px-6 py-4 text-lg font-bold text-ink outline-none transition dark:text-ink-dark",
-    // Placeholders: readable (gray-500, about 4.5:1) but in a lighter weight than typed text,
-    // so an example like "Jane Doe" never looks like a value already filled in.
-    "placeholder:font-medium placeholder:text-gray-500 disabled:cursor-not-allowed disabled:opacity-50",
+    "w-full rounded-2xl border-2 px-6 py-4 text-lg font-medium text-ink outline-none transition dark:text-ink-dark",
+    // Typed text in medium weight: bold tires the eye in a long description. Placeholders:
+    // readable (gray-500, about 4.5:1) in a lighter weight, so an example like "Jane Doe"
+    // never looks like a value already filled in.
+    "placeholder:font-normal placeholder:text-gray-500 disabled:cursor-not-allowed disabled:opacity-50",
     // Glass like the rest of the site; a bit more solid on a glass card (onSurface).
     onSurface ? "bg-white/80 dark:bg-black/30" : "bg-white/60 dark:bg-white/5",
     invalid ? "border-red-500/50" : "border-black/5 focus:border-accent dark:border-white/10 dark:focus:border-accent",
@@ -141,7 +142,7 @@ export function ReadOnlyField({ label, value, hint }: { label: string; value: st
         readOnly
         value={value}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="w-full cursor-not-allowed truncate rounded-2xl bg-gray-200/60 px-6 py-4 text-lg font-bold text-gray-500 outline-none dark:bg-white/5 dark:text-gray-400"
+        className="w-full cursor-not-allowed truncate rounded-2xl bg-gray-200/60 px-6 py-4 text-lg font-medium text-gray-500 outline-none dark:bg-white/5 dark:text-gray-400"
       />
     </FieldShell>
   );

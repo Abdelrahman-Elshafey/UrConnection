@@ -88,7 +88,7 @@ export default function GroupDetail() {
 
             {isOwner(user, group) && (
               <div className="mt-10 flex flex-wrap gap-4 border-t border-black/5 pt-6 dark:border-white/10">
-                <ButtonLink to={`/groups/${group.id}/edit`} variant="dark">
+                <ButtonLink to={`/groups/${group.id}/edit`} variant="outline">
                   {t("groups.detail.edit")}
                 </ButtonLink>
                 <Button variant="danger" onClick={() => setConfirmingDelete(true)}>

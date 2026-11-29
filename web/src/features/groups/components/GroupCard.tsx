@@ -38,11 +38,12 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
 
   return (
     // Hover, light mode: the glass fills with a very light grey (surface, #f5f5f7), just enough
-    // to set the card apart, easing in over 300 ms together with the lift and the shadow.
+    // to set the card apart, easing in over 300 ms with a 4 px lift and a deeper shadow. A lift,
+    // not a scale: scaling blurs the text while it animates and pushes into the next card.
     <article
       ref={revealOnScroll}
       onClick={openDetails}
-      className="group relative flex w-full max-w-md cursor-pointer flex-col overflow-hidden rounded-4xl border border-black/5 bg-white/60 px-6 pb-3 pt-6 shadow-lg shadow-black/5 transition duration-300 ease-out hover:scale-105 hover:border-black/10 hover:bg-surface/90 hover:shadow-xl dark:border-white/10 dark:bg-white/5 dark:shadow-black/40 dark:hover:border-white/15 dark:hover:bg-white/8 sm:w-70"
+      className="group relative flex w-full max-w-md cursor-pointer flex-col overflow-hidden rounded-4xl border border-black/5 bg-white/60 px-6 pb-3 pt-6 shadow-lg shadow-black/5 transition duration-300 ease-out hover:-translate-y-1 hover:border-black/10 hover:bg-surface/90 hover:shadow-xl dark:border-white/10 dark:bg-white/5 dark:shadow-black/40 dark:hover:border-white/15 dark:hover:bg-white/8 sm:w-70"
     >
       {/* Phones: the card takes the column's width (max-w-md); from sm up a fixed 280 px, so
           every card in the grid is the same size. */}
@@ -60,7 +61,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
           <button
             onClick={() => onDelete(group)}
             aria-label={t("groups.card.delete", { title })}
-            className="-mr-1 shrink-0 p-1 text-gray-500 dark:text-gray-400 transition-colors hover:text-red-500 dark:hover:text-red-400"
+            className="-my-3.5 -mr-3.5 shrink-0 p-3.5 text-gray-500 dark:text-gray-400 transition-colors hover:text-red-500 dark:hover:text-red-400"
           >
             <FiTrash2 aria-hidden className="h-4 w-4" />
           </button>
@@ -100,7 +101,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
           )}
 
           {owner && (
-            <Link to={`/groups/${id}/edit`} aria-label={t("groups.card.edit", { title })} className="-mr-1 ml-auto shrink-0 p-1 text-gray-500 dark:text-gray-400 transition-colors hover:text-accent">
+            <Link to={`/groups/${id}/edit`} aria-label={t("groups.card.edit", { title })} className="-my-3.5 -mr-3.5 ml-auto shrink-0 p-3.5 text-gray-500 dark:text-gray-400 transition-colors hover:text-accent">
               <FiEdit2 aria-hidden className="h-4 w-4" />
             </Link>
           )}

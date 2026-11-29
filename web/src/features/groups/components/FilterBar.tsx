@@ -68,7 +68,7 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 e.preventDefault();
                 onSearch(searchRef.current?.value ?? "");
               }}
-              className="flex w-full items-center rounded-[40px] border border-black/5 bg-white p-1.5 pl-6 shadow-lg shadow-black/5 dark:border-white/10 dark:bg-raised-dark"
+              className="flex w-full items-center rounded-[40px] border border-black/5 bg-white p-1.5 pl-6 shadow-lg shadow-black/5 transition focus-within:ring-4 focus-within:ring-accent/25 dark:border-white/10 dark:bg-raised-dark"
             >
               <input
                 key={filters.query}
@@ -77,7 +77,7 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 aria-label={t("groups.filters.searchLabel")}
                 placeholder={t("groups.filters.searchPlaceholder")}
                 defaultValue={filters.query}
-                className="w-full min-w-0 flex-1 bg-transparent text-lg font-bold text-ink outline-none placeholder:font-medium placeholder:text-gray-500 focus:placeholder:text-transparent dark:text-ink-dark md:text-xl"
+                className="w-full min-w-0 flex-1 bg-transparent text-lg font-medium text-ink outline-none placeholder:font-normal placeholder:text-gray-500 focus:placeholder:text-transparent dark:text-ink-dark md:text-xl"
               />
               {/* The hero's main action, so the blue one (it was black, and vanished on the dark
                   field in dark mode). Narrower on phones, so the placeholder fits. */}
