@@ -96,14 +96,21 @@ export function switchLocale(locale: Locale): void {
   });
 }
 
+/** How long the first render may wait for a language file before starting in English. */
+const INIT_WAIT_MS = 3000;
+
 /**
  * Called once in main.tsx *before* the first render, so a German visitor sees German from
- * the first paint instead of a flash of English. If the language file fails to download
- * (offline, a deploy in between), the site simply stays in English.
+ * the first paint instead of a flash of English. But never longer than INIT_WAIT_MS: on a
+ * stalled connection the page would otherwise stay blank. Then the site starts in English
+ * and switches by itself when the file arrives (setLocale re-renders everything; a choice
+ * made in the switcher meanwhile still wins, see latestRequest). If the file fails to
+ * download (offline, a deploy in between), the site simply stays in English.
  */
 export async function initLocale(locale: Locale): Promise<void> {
   if (locale === DEFAULT_LOCALE) return;
-  await setLocale(locale).catch(() => undefined);
+  const loading = setLocale(locale).catch(() => undefined);
+  await Promise.race([loading, new Promise((resolve) => setTimeout(resolve, INIT_WAIT_MS))]);
 }
 
 // ---- Translating --------------------------------------------------------------------------

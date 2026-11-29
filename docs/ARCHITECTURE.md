@@ -65,8 +65,8 @@ api/                        # @urconnections/api: Express 5 + TypeScript. Dev: t
   src/middleware/errorHandler.ts       # notFound (JSON 404) + errorHandler (HttpError / bad JSON / 500 without details in prod)
   src/middleware/originCheck.ts        # CSRF: non-GET requests must have Origin == APP_ORIGIN, else 403 forbidden_origin
   src/modules/health/health.routes.ts  # GET /api/health → 200 {ok,db:"up"} or 503 {ok:false,db:"down"}
-  src/modules/groups/groups.repository.ts  # list / getById / listByOwner / create / getOwned / updateOwned (editable fields only) / deleteOwned
-  src/modules/groups/groups.routes.ts      # GET list + detail (public); POST, PATCH, DELETE (requireAuth, owner only, others → 404)
+  src/modules/groups/groups.repository.ts  # list / getById / listByOwner / create / countCreatedInLastDay (DB clock) / getOwned / updateOwned (editable fields only) / deleteOwned
+  src/modules/groups/groups.routes.ts      # GET list + detail (public); POST, PATCH, DELETE (requireAuth, owner only, others → 404); POST capped at GROUPS_PER_DAY = 10 per user per 24 h (429 group_limit)
   src/modules/groups/groups.routes.test.ts # HTTP layer with a fake repository: validation, 400/404, response shape
   src/modules/groups/groups.db.test.ts     # real Postgres: every filter, search escaping, pagination, detail
   src/modules/groups/groups.write.db.test.ts  # two users: create/edit/delete ownership, fixed link/platform, my groups
@@ -80,7 +80,7 @@ api/                        # @urconnections/api: Express 5 + TypeScript. Dev: t
   src/modules/auth/emails.ts               # verifyEmailMessage / resetPasswordMessage (text + escaped HTML)
   src/modules/auth/google.ts               # GoogleOAuth interface + createGoogleOAuth (arctic: PKCE URL, code exchange) + parseGoogleClaims (iss/aud/email_verified)
   src/modules/auth/google.routes.ts        # GET /api/auth/google[?next=] (state + PKCE + next in one cookie → redirect) and /callback (checks → sign in → redirect to next or /; errors → /login?error=)
-  src/modules/auth/oauthAccounts.repository.ts  # signInWithGoogle: by sub → by verified email (link) → unverified email (pre-hijack wipe) → create; one transaction
+  src/modules/auth/oauthAccounts.repository.ts  # signInWithGoogle: by sub → by verified email (link) → unverified email (pre-hijack wipe: password, sessions, name/phone/location/picture; returns removedAvatarKey for the route to delete) → create; one transaction
   src/modules/auth/google.test.ts          # no DB: claim checks, redirects, state/cookie checks, cancel, unverified, failed exchange
   src/modules/auth/google.db.test.ts       # real Postgres: create, reuse, email change, link, case-insensitive, pre-hijack defence, rotation
   src/modules/auth/auth.routes.ts          # register / login / logout / me + verify-email(/request), forgot-password, reset-password; rate limits
@@ -117,7 +117,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
     index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress
     i18n/                   # translations (own ~100-line layer, no library). See "Languages" in §4
       locales.ts            # LOCALES en/it/de/fr, LOCALE_NAMES, detectLocale() (saved choice → navigator.languages → en), saveLocale() (localStorage "locale")
-      i18n.ts               # store (useSyncExternalStore) + useT() → { t, tn, locale } (tn = singular/plural); switchLocale() loads a language chunk, sets <html lang> and saves the choice (detected languages are never saved); initLocale() before the first render; typed MessageKey ("nav.profile")
+      i18n.ts               # store (useSyncExternalStore) + useT() → { t, tn, locale } (tn = singular/plural); switchLocale() loads a language chunk, sets <html lang> and saves the choice (detected languages are never saved); initLocale() before the first render (waits at most 3 s for the language file, then starts in English and switches when it arrives); typed MessageKey ("nav.profile")
       messages/en.ts        # every visible text, grouped by area; the source of truth and the `Messages` type. English is bundled and the fallback
       messages/it.ts · de.ts · fr.ts  # translations, `satisfies Messages` (missing/extra key = build error); each is its own ~3.8 KB gzip chunk
       messages.test.ts      # `npm test` (Vitest): every language has the English keys, no empty texts, the same {placeholders}, both plural forms; VALIDATION_MESSAGES unique
@@ -176,14 +176,15 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         api/groupsApi.ts              # all via our API: getGroups, getGroupById, getMyGroups, createGroup, updateGroup, deleteGroup
         api/queryKeys.ts              # groupKeys factory: all / lists / list(filters) / mine / detail
         hooks/useGroups.ts            # useInfiniteQuery over getGroups: pages + fetchNextPage, keepPreviousData
-        hooks/useGroupFilters.ts      # filters from/to the URL; saved search; one-time location preset
+        hooks/useGroupFilters.ts      # filters from/to the URL; saved search; one-time location preset, only after the visitor agreed (askLocation / answerLocation)
         hooks/useMyGroups.ts          # groupKeys.mine(): GET /api/users/me/groups (skipToken until signed in)
         hooks/useGroup.ts             # groupDetailQuery(id) (queryOptions, shared with the route loader) + useGroup (skipToken while there's no id)
         hooks/useCreateGroup.ts       # POST → storeSavedGroup
         hooks/useUpdateGroup.ts       # PATCH → storeSavedGroup
         hooks/groupCache.ts           # storeSavedGroup(queryClient, group): cache its detail + invalidate every group list
         hooks/useDeleteGroup.ts       # DELETE → remove detail, invalidate lists (errors shown by the caller)
-        hooks/useUserLocation.ts      # ['userLocation']: ipapi.co, localStorage cache with 7-day TTL, never throws
+        hooks/useUserLocation.ts      # ['userLocation']: ipapi.co, localStorage cache with 7-day TTL, never throws; forgetSavedLocation()
+        utils/locationConsent.ts      # read/saveLocationConsent(): "yes" | "no" | null (not asked) in localStorage "locationConsent"
         utils/savedSearch.ts          # read/save/clearSavedSearch(): last home search per tab ("" = user cleared filters)
         components/GroupList.tsx      # home page: FilterBar + server-filtered grid + Load more; error box only when nothing loaded; owns the DeleteGroupDialog
         components/FilterBar.tsx      # hero + <search> form + sticky selects (aria-labels) + topic pills (aria-pressed); props: filters, onChange, onSearch
@@ -216,7 +217,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
   - `PATCH /api/users/me` → `{ user }` (401 without a session; a city outside its country → 400) · `GET /api/users/me/groups` → `{ items }`
   - `PUT /api/users/me/avatar` (multipart field `avatar`) → `{ user }` (400 invalid_image / invalid_upload, 413 file_too_large, 429) · `DELETE /api/users/me/avatar` → `{ user }`
   - `POST /api/auth/verify-email/request` (session) → 204 · `POST /api/auth/verify-email` `{ token }` → 204 (400 invalid_token) · `POST /api/auth/forgot-password` `{ email }` → always 202 `{ message }` · `POST /api/auth/reset-password` `{ token, password }` → 204, all sessions ended
-  - `POST /api/groups` → 201 group (owner = session user; a body `user_id` is ignored; **403 email_not_verified** without a verified email; country from the list and a city of that country, else 400) · `PATCH /api/groups/:id` → group (title, description, topic, country, city; meeting_link/platform → 400) · `DELETE /api/groups/:id` → 204. Writes need a session (401). **Not your group → 404**, the same as a missing one.
+  - `POST /api/groups` → 201 group (owner = session user; a body `user_id` is ignored; **403 email_not_verified** without a verified email; country from the list and a city of that country, else 400) · `PATCH /api/groups/:id` → group (title, description, topic, country, city; meeting_link/platform → 400) · `DELETE /api/groups/:id` → 204. Writes need a session (401). **Not your group → 404**, the same as a missing one. At most 10 new groups per user in 24 hours, counted in the DB: the 11th → **429 group_limit**.
 - **Pagination:** cursor = id of the last item. uuidv7 ids sort by creation time, so the next page is `where id < cursor order by id desc limit n+1` (the extra row says whether more exist).
 - **Database workflow:** `npm run db:up` (container) → `npm run db:migrate` (tables) → `npm run db:seed` (demo data). `npm run db:reset` rebuilds from scratch. `npm run test:db` runs the DB tests in the separate `urconnections_test` database, so dev data is never touched.
 
@@ -277,12 +278,12 @@ Rules: **never edit a migration that has run**; add `0002_...` and register it i
 5. **Login rotates the session** (the old token is deleted). **Logout** deletes the row, so a copied cookie stops working. Expired sessions are cleaned at API start and every 6 h.
 6. **Route guards** (`requireAuth` / `redirectIfAuth` in `App.tsx`) read `['session']` through `ensureQueryData`, so `/me` is called once. `requireAuth` sends a visitor to `/login?next=<the page>`; after signing in they come back there.
 7. **Email flows (Stage 8):** links carry a 32-byte token; only `sha256(token)` is stored in `email_tokens` (verify 24 h, reset 1 h). `consume` is one atomic `UPDATE … WHERE unused AND unexpired AND purpose … RETURNING user_id`, so a link works once even under races, and issuing a new one deletes the older ones. Sign-up sends a verify email (a mail failure doesn't fail sign-up). Forgot-password replies 202 *before* looking anything up (same text and timing for every email). Reset sets the hash, deletes **all** the user's sessions and marks the email verified. Creating groups requires `email_verified` (`requireVerified`).
-8. **Google sign-in (Stage 9):** the Google button is a plain link to `GET /api/auth/google?next=…`. The API makes `state` and a PKCE verifier (32 random bytes each), keeps them and the checked `next` in the 10-minute httpOnly `google_oauth` cookie (SameSite=Lax, so it survives Google's top-level redirect back), and redirects to Google (`openid email profile`, `prompt=select_account`). `/callback` clears the cookie, checks `state`, exchanges `code` + verifier for an ID token (arctic, server to server), checks `iss`/`aud`/`email_verified`, then `signInWithGoogle` picks the user: linked `sub` → same **verified** email (link) → same **unverified** email (Google proves ownership: password removed, sessions ended, email verified; pre-hijack defence) → new user without password. Then `startSession` and a redirect to `next` (checked again by `safeNextPath`) or `/`. Any failure redirects to `/login?error=<code>` (keeping `next`); the codes and messages are `OAUTH_ERROR_MESSAGES` in packages/shared.
+8. **Google sign-in (Stage 9):** the Google button is a plain link to `GET /api/auth/google?next=…`. The API makes `state` and a PKCE verifier (32 random bytes each), keeps them and the checked `next` in the 10-minute httpOnly `google_oauth` cookie (SameSite=Lax, so it survives Google's top-level redirect back), and redirects to Google (`openid email profile`, `prompt=select_account`). `/callback` clears the cookie, checks `state`, exchanges `code` + verifier for an ID token (arctic, server to server), checks `iss`/`aud`/`email_verified`, then `signInWithGoogle` picks the user: linked `sub` → same **verified** email (link) → same **unverified** email (Google proves ownership: password removed, sessions ended, email verified, profile reset to Google's name with no phone, location or picture, the old picture file deleted; pre-hijack defence) → new user without password. Then `startSession` and a redirect to `next` (checked again by `safeNextPath`) or `/`. Any failure redirects to `/login?error=<code>` (keeping `next`); the codes and messages are `OAUTH_ERROR_MESSAGES` in packages/shared.
 9. **Avatars (Stage 10):** `PUT /api/users/me/avatar` → multer (memory, 5 MB) → `toAvatarWebp` (real format must be JPEG/PNG/WebP, ≤ 50 M pixels, 512×512 WebP, EXIF dropped) → `storage.put("avatars/<uid>/<uuid>.webp", Cache-Control: immutable)` → `setAvatarKey` (row lock, returns the old key) → delete the old object. A new key per upload = a new URL, so browsers may cache forever. Browsers read `/media/<key>`: Vite in development and Caddy in production proxy it to Garage's read-only website endpoint, which the API enables at startup (`PutBucketWebsite`).
 
 ### Home page filter flow (`GroupList` → `useGroupFilters` + `useGroups`)
 - **The URL is the only source of truth:** `?query&topic&country&city&platform`. `useGroupFilters` reads it into `filters` (for the UI) and `apiParams` (unknown values dropped), and `setFilter` / `clearFilters` write it (`replace: true` + `preventScrollReset: true`, so a filter change keeps the scroll position; changing country clears city).
-- Every URL change is also saved as the tab's **saved search** (`utils/savedSearch.ts`, sessionStorage, no expiry). On a visit to `/` without params: a saved search is restored; a saved `""` (user cleared) stays empty; otherwise the detected location is applied once.
+- Every URL change is also saved as the tab's **saved search** (`utils/savedSearch.ts`, sessionStorage, no expiry). On a visit to `/` without params: a saved search is restored; a saved `""` (user cleared) stays empty; otherwise the detected location is applied once, **only with consent**: detection sends the IP to ipapi.co, so the page first asks "Show groups near you?" (`askLocation`). Yes → detect and preset; no → remembered (`utils/locationConsent.ts`) and the cached location deleted. Nothing is sent before a yes.
 - `useGroups(apiParams)` = `useInfiniteQuery` keyed by the filters. The server filters and paginates; **Load more** calls `fetchNextPage`. `keepPreviousData` keeps old results visible while new filters load.
 - The saved search is cleared whenever the user changes (`switchUser`: sign-in, sign-out, password reset).
 - **Ownership (Stage 7):** every group has exactly one owner (`groups.user_id`, NOT NULL, FK to users). Create/edit/delete go through the API, which takes the owner from the session and checks it inside the SQL. The UI only *shows* Edit/Delete to the owner.
@@ -299,7 +300,7 @@ Rules: **never edit a migration that has run**; add `0002_...` and register it i
 ## 5. External services
 - Garage (self-hosted, Docker): avatar storage, mirrored to Cloudflare R2 by the `offsite` service.
 - Cloudflare R2: off-site backups (database dumps + avatars). Resend: outgoing email (SMTP). Google: OAuth sign-in.
-- ipapi.co (client-side IP geolocation, 5s timeout, fails silently)
+- ipapi.co (client-side IP geolocation, only after the visitor agrees on the home page; 5s timeout, fails silently)
 - No font CDN: Inter is self-hosted since Stage 12 (`@fontsource-variable/inter`, files served with the build)
 
 ## 6. Production stack (Stage 13, `compose.prod.yml`)
