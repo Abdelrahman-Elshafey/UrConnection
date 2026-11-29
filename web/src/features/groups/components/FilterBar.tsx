@@ -31,7 +31,8 @@ function FilterSelect({ className, ...props }: ComponentProps<"select"> & { "ari
     <select
       {...props}
       className={cx(
-        "w-40 rounded-3xl px-3 py-3 text-center text-sm font-bold text-ink transition focus:border-accent disabled:opacity-50 dark:text-ink-dark sm:w-52 md:text-base",
+        // Eased like the topic pills: the glass turns more solid on hover over 300 ms.
+        "w-40 rounded-3xl px-3 py-3 text-center text-sm font-bold text-ink transition duration-300 ease-out hover:bg-white/90 focus:border-accent disabled:opacity-50 disabled:hover:bg-white/60 dark:text-ink-dark dark:hover:bg-white/10 sm:w-52 md:text-base",
         glass,
         className,
       )}
@@ -160,8 +161,12 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 // Toggle buttons announce whether they're on (audit A4).
                 aria-pressed={selected}
                 className={cx(
-                  "shrink-0 rounded-full border border-transparent px-5 py-2 text-sm font-bold transition md:text-base lg:text-lg",
-                  selected ? "bg-black text-white shadow-lg dark:bg-white dark:text-ink" : "text-gray-500 hover:text-ink dark:text-gray-400 dark:hover:text-ink-dark",
+                  // 300 ms ease-out on color, background and shadow (Tailwind's default is a quick 150 ms):
+                  // hovering and choosing a topic fade in and out instead of switching sharply.
+                  "shrink-0 rounded-full border border-transparent px-5 py-2 text-sm font-bold transition duration-300 ease-out md:text-base lg:text-lg",
+                  selected
+                    ? "bg-black text-white shadow-lg dark:bg-white dark:text-ink"
+                    : "text-gray-500 hover:bg-black/5 hover:text-ink dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-ink-dark",
                 )}
               >
                 {t(`topics.${topic}`)}
