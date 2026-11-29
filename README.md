@@ -1,6 +1,6 @@
 # UrConnections
 
-Find practical && social groups throughout all the platforms near you, or online. Browse groups by topic, country/city, and platform (WhatsApp, Discord, Telegram, …), create your own group with a link to its chat, and manage your profile.
+Find practical and social groups throughout all the platforms near you, or online. Browse groups by topic, country/city, and platform (WhatsApp, Discord, Telegram, …), create your own group with a link to its chat, and manage your profile.
 
 > **Live at https://urconnections.aelshafey.com** (v2): a TypeScript monorepo with its own Express API, authentication, Postgres, and Docker deployment on a VPS.
 > The first version (React + Supabase on Vercel) is kept as the git tag [`v1-supabase`](../../tree/v1-supabase).
@@ -12,6 +12,7 @@ Find practical && social groups throughout all the platforms near you, or online
 - **Manage your groups**: only the creator can edit (title, description, topic, location) or delete a group; the link and platform stay fixed
 - **Accounts**: email + password sign-up and login on our own API (argon2id passwords, secure session cookies), email verification, forgot/reset password, and "Continue with Google" (OAuth 2.0 with PKCE, handled by our API)
 - **Profile**: edit your details and upload an avatar (JPEG/PNG/WebP up to 5 MB; the API checks the real image, converts it to a 512px WebP and stores it in S3-compatible storage)
+- **Four languages**: English, Italiano, Deutsch and Français (switch in the navbar, the phone menu or the footer; the first visit follows the browser's language)
 - Light and dark mode (follows the system), responsive layout
 
 ## Tech stack
@@ -48,7 +49,7 @@ Check the API: http://localhost:5173/api/health → `{"ok":true,"db":"up"}`
 | `npm run db:up` / `db:down` / `db:logs` | start / stop the dev containers (Postgres, Mailpit, Garage) / follow the Postgres log |
 | `npm run db:migrate` / `db:rollback` / `db:reset` | apply / undo the last / rebuild all migrations |
 | `npm run db:seed` | fill the database with demo data (development only) |
-| `npm test` | unit tests (API: Vitest + Supertest; no database needed) |
+| `npm test` | unit tests (API: Vitest + Supertest; web: translations and the API client; no database needed) |
 | `npm run test:db` | database tests against a separate test database |
 | `npm run build` | production builds: `web/dist/` (Vite) and `api/dist/` (esbuild) |
 | `npm run prod:env` / `prod:up` / `prod:down` / `prod:logs` / `prod:backup` | production stack in Docker (see below) |
