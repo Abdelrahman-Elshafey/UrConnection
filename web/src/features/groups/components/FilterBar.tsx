@@ -1,6 +1,6 @@
 import { COUNTRY_LIST, TOPICS } from "@urconnections/shared";
 import { useRef, type ComponentProps } from "react";
-import { FiSearch } from "react-icons/fi";
+import { FiArrowRight } from "react-icons/fi";
 import { cx } from "../../../components/ui/cx";
 import { glass } from "../../../components/ui/glass";
 import { PageHero } from "../../../components/ui/PageHero";
@@ -82,17 +82,29 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 defaultValue={filters.query}
                 className="w-full min-w-0 flex-1 bg-transparent py-4 text-lg font-medium text-ink outline-none placeholder:font-normal placeholder:text-gray-500 focus:placeholder:text-transparent dark:text-ink-dark md:text-xl"
               />
-              {/* The hero's main action, so the blue one (it was black, and vanished on the dark
-                  field in dark mode). Full height of the bar, and a hover of its own: a blue-to-
-                  violet gradient (the page glow's two colors) fades in over the blue, with a soft
-                  blue glow, and the icon tilts. Narrower on phones, so the placeholder fits. */}
+              {/* The hero's main action, so the blue one, full height of the bar. Lit from above
+                  like Apple's buttons: a gentle top-to-bottom gradient and a 1px highlight on the
+                  top edge. Hover: a streak of light sweeps across once (the sheen), and the arrow
+                  chip turns white and steps forward, inviting the click. */}
               <button
                 type="submit"
-                className="group/search relative flex shrink-0 items-center gap-2 overflow-hidden rounded-full bg-accent px-6 font-bold text-white transition-[box-shadow,scale] duration-300 ease-out hover:shadow-[0_0_28px_rgb(0_113_227/0.45)] active:scale-[0.97] md:px-10"
+                aria-label={t("groups.filters.search")}
+                className="group/search relative flex shrink-0 items-center gap-3 overflow-hidden rounded-full bg-linear-to-b from-[#2b8bf2] to-accent py-2 pl-2 pr-2 sm:pl-6 font-semibold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] transition-[scale] duration-200 ease-out active:scale-[0.97]"
               >
-                <span aria-hidden className="absolute inset-0 bg-linear-to-r from-accent via-[#4f6ef7] to-violet-500 opacity-0 transition-opacity duration-300 ease-out group-hover/search:opacity-100" />
-                <FiSearch aria-hidden className="relative h-5 w-5 transition-transform duration-300 ease-out group-hover/search:-rotate-12 group-hover/search:scale-110" />
-                <span className="relative">{t("groups.filters.search")}</span>
+                {/* The sheen: a soft, slanted band of light parked left of the button. On hover it
+                    slides across in 0.7 s; on leave it jumps back unseen (transition-none outside
+                    hover), so it only ever sweeps one way. */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -translate-x-full -skew-x-12 bg-linear-to-r from-transparent via-white/50 to-transparent transition-none group-hover/search:translate-x-[250%] group-hover/search:transition-transform group-hover/search:duration-700 group-hover/search:ease-out motion-reduce:hidden"
+                />
+                <span className="relative hidden sm:inline">{t("groups.filters.search")}</span>
+                <span
+                  aria-hidden
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/20 transition duration-300 ease-out group-hover/search:translate-x-0.5 group-hover/search:bg-white group-hover/search:text-accent"
+                >
+                  <FiArrowRight className="h-5 w-5" />
+                </span>
               </button>
             </form>
           </search>
