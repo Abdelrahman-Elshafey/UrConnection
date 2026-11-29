@@ -14,7 +14,7 @@ interface MobileMenuProps {
   onClose: () => void;
 }
 
-const rowClass = "block rounded-2xl px-4 py-3 text-lg font-semibold tracking-tight text-black transition-colors hover:bg-surface dark:text-white dark:hover:bg-surface-dark";
+const rowClass = "block rounded-2xl px-4 py-3 text-lg font-semibold tracking-tight text-ink transition-colors hover:bg-surface dark:text-ink-dark dark:hover:bg-surface-dark";
 
 /** Same breakpoint as Tailwind's `sm:`: from here up the navbar shows everything itself. */
 const DESKTOP_QUERY = "(min-width: 40rem)";
@@ -73,7 +73,7 @@ export default function MobileMenu({ id, open, onClose }: MobileMenuProps) {
       onClick={(e) => {
         if (e.target === e.currentTarget || (e.target instanceof Element && e.target.closest("a"))) onClose();
       }}
-      className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(20rem,85vw)] max-w-none translate-x-full bg-white text-black shadow-2xl transition-[translate,display,overlay] transition-discrete duration-300 ease-out backdrop:bg-black/40 backdrop:backdrop-blur-sm open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none dark:bg-raised-dark dark:text-white sm:hidden"
+      className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(20rem,85vw)] max-w-none translate-x-full bg-white text-ink shadow-2xl transition-[translate,display,overlay] transition-discrete duration-300 ease-out backdrop:bg-black/40 backdrop:backdrop-blur-sm open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none dark:bg-raised-dark dark:text-ink-dark sm:hidden"
     >
       <div className="flex h-full flex-col px-4 pb-6">
         <div className="flex h-(--nav-height) shrink-0 items-center justify-between pl-4">
@@ -84,7 +84,7 @@ export default function MobileMenu({ id, open, onClose }: MobileMenuProps) {
             type="button"
             onClick={onClose}
             aria-label={t("nav.closeMenu")}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-2xl text-gray-500 transition-colors hover:bg-surface hover:text-black dark:text-gray-400 dark:hover:bg-surface-dark dark:hover:text-white"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-2xl text-gray-500 transition-colors hover:bg-surface hover:text-ink dark:text-gray-400 dark:hover:bg-surface-dark dark:hover:text-ink-dark"
           >
             <FiX aria-hidden />
           </button>

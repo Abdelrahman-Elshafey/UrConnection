@@ -50,16 +50,17 @@ export default function ProfileDetails({ user }: { user: User }) {
             [t("profile.details.location"), formatLocation(user) || t("profile.details.notSet")],
           ].map(([label, value]) => (
             <div key={label} className="space-y-1">
-              <dt className="text-[11px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">{label}</dt>
-              <dd className="break-words text-xl font-bold text-black dark:text-white">{value}</dd>
+              <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{label}</dt>
+              <dd className="break-words text-xl font-bold text-ink dark:text-ink-dark">{value}</dd>
             </div>
           ))}
         </dl>
-        <div className="mt-10 flex flex-wrap gap-4 border-t border-gray-200 pt-6 dark:border-white/5">
+        <div className="mt-10 flex flex-wrap gap-4 border-t border-black/5 pt-6 dark:border-white/10">
           <Button onClick={startEditing}>
             <FiEdit2 aria-hidden /> {t("profile.details.edit")}
           </Button>
-          <Button variant="dark" onClick={() => signOut()}>
+          {/* Quiet: signing out is not this page's main action (and it is in the navbar too). */}
+          <Button variant="outline" onClick={() => signOut()}>
             {t("nav.signOut")}
           </Button>
         </div>
@@ -99,7 +100,7 @@ export default function ProfileDetails({ user }: { user: User }) {
           {...register("phone")}
         />
         <CountryCityFields optional onSurface />
-        <div className="flex flex-wrap gap-4 border-t border-gray-200 pt-6 dark:border-white/5">
+        <div className="flex flex-wrap gap-4 border-t border-black/5 pt-6 dark:border-white/10">
           <Button type="submit" loading={isPending} disabled={!isDirty}>
             {t(isPending ? "profile.details.saving" : "profile.details.save")}
           </Button>

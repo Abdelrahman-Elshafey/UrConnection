@@ -9,6 +9,7 @@ import { sessionQueryOptions } from "./features/auth/hooks/useUser";
 import GroupList from "./features/groups/components/GroupList";
 import { groupDetailQuery } from "./features/groups/hooks/useGroup";
 import { safeNextPath, withNext } from "./lib/nextPath";
+import { scrollBehavior } from "./lib/motion";
 import { queryClient } from "./lib/queryClient";
 
 // Who is signed in? Read through the ['session'] cache (GET /api/auth/me once, then
@@ -97,17 +98,25 @@ const router = createBrowserRouter([
  * (the pathname) changes: filter changes on the home page only change ?search params, and
  * fading the whole page on every keystroke in the search box would feel slow. An explicit
  * `viewTransition: false` still wins. Browsers without the API just switch pages as before.
+ *
+ * A link to the page you are already on (the logo or "All groups" on the home page) has no
+ * page to fade to. Instead of React Router's instant jump to the top, it glides there:
+ * preventScrollReset stops the jump, scrollTo does the glide. Navigations that already ask
+ * to keep the scroll position (filter changes) stay where they are.
  */
 const navigateNow = router.navigate.bind(router);
 const changesPage = (to: To) => {
   const pathname = typeof to === "string" ? new URL(to, window.location.href).pathname : to.pathname;
   return pathname !== undefined && pathname !== window.location.pathname;
 };
-router.navigate = ((to: To | number | null, options?: RouterNavigateOptions) =>
-  typeof to === "number"
-    ? navigateNow(to) // navigate(-1): React Router replays the transition of that step by itself
-    : // `??`, not a spread default: <Link> always sends viewTransition, as undefined when unset.
-      navigateNow(to, { ...options, viewTransition: options?.viewTransition ?? (to !== null && changesPage(to)) })) as typeof router.navigate;
+router.navigate = ((to: To | number | null, options?: RouterNavigateOptions) => {
+  if (typeof to === "number") return navigateNow(to); // navigate(-1): React Router replays the transition of that step by itself
+  const newPage = to !== null && changesPage(to);
+  // `??`, not spread defaults: <Link> always sends these options, as undefined when unset.
+  const keepScroll = options?.preventScrollReset ?? false;
+  if (!newPage && !keepScroll) window.scrollTo({ top: 0, behavior: scrollBehavior() });
+  return navigateNow(to, { ...options, viewTransition: options?.viewTransition ?? newPage, preventScrollReset: keepScroll || !newPage });
+}) as typeof router.navigate;
 
 export default function App() {
   return <RouterProvider router={router} />;

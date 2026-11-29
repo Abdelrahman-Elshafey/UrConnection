@@ -34,7 +34,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={id}
             role={tone === "error" ? "alert" : "status"}
-            className="animate-fade-in flex items-center gap-3 rounded-2xl bg-black px-6 py-4 text-white shadow-2xl dark:bg-white dark:text-black"
+            className="animate-fade-in flex items-center gap-3 rounded-2xl bg-black px-6 py-4 text-white shadow-2xl dark:bg-white dark:text-ink"
           >
             {tone === "error" ? (
               <FiAlertCircle aria-hidden className="h-5 w-5 shrink-0 text-red-400 dark:text-red-600" />

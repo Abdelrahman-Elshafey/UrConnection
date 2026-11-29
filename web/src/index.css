@@ -17,18 +17,26 @@
   --color-surface-dark: #111111;  /* the same role in dark mode */
   --color-raised-dark: #1d1d1f;   /* dark nav, footer, pills: one step lighter than surface-dark */
   --color-line-dark: #333336;     /* hairlines and hover borders in dark mode */
+  /* Text: Apple's near-black and near-white instead of pure #000 / #fff, which glare on a
+     white or black screen (text-ink, dark:text-ink-dark). Same look, less eye strain. */
+  --color-ink: #1d1d1f;
+  --color-ink-dark: #f5f5f7;
+  /* Dark-mode page background: a very dark grey, not pure black. Near-white text on #000 is
+     so contrasty that letters seem to glow ("halation"), worst for people with astigmatism.
+     Still darker than surface-dark (#111) and raised-dark (#1d1d1f), so layers keep their order. */
+  --color-canvas-dark: #0b0b0c;
 }
 
 @layer base {
   :root {
     color-scheme: light dark;
-    /* Shared by the sticky nav (MainLayout) and the sticky filter bar (FilterBar) */
+    /* Height of the sticky nav (Navbar), shared with the phone menu's header (MobileMenu) */
     --nav-height: 4rem;
   }
 
   html, body {
     font-family: var(--font-sans);
-    @apply bg-white text-black dark:bg-black dark:text-white transition-colors duration-200 ease-in-out;
+    @apply bg-white text-ink dark:bg-canvas-dark dark:text-ink-dark transition-colors duration-200 ease-in-out;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -45,9 +53,19 @@
     overflow: hidden;
   }
 
-  /* Universal interactive cursor */
-  button, select, a, [role="button"], .cursor-pointer {
+  /* The pointing hand on everything that does something when clicked, in every theme
+     (browsers show it only for links by default). Disabled controls say "not allowed"; a
+     button that is busy (Button with `loading` shows a spinner, role="status") says "wait". */
+  button, select, a[href], summary, [role="button"], [role="menuitem"], [role="option"], [role="tab"],
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"], [type="range"], [type="color"]),
+  .cursor-pointer {
     @apply cursor-pointer;
+  }
+  :disabled, [aria-disabled="true"] {
+    @apply cursor-not-allowed;
+  }
+  button:disabled:has([role="status"]) {
+    @apply cursor-progress;
   }
   
   /* Hide scrollbar but keep functionality */
@@ -91,6 +109,47 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-progress { animation: none; opacity: 1; transform: scaleX(0.6); }
+}
+
+/* The page glow (MainLayout): two very soft color clouds, the brand blue top left and a
+   violet bottom right, fixed behind the page. Glass needs something behind it: a translucent
+   card over plain white just looks grey. Gradients have no detail, so the cards don't need
+   an expensive backdrop blur to look frosted over them. A bit stronger in dark mode, where
+   the same tint over black would be invisible. */
+.page-glow {
+  background:
+    radial-gradient(55rem 40rem at 0% 0%, rgb(0 113 227 / 0.14), transparent 70%),
+    radial-gradient(55rem 40rem at 100% 100%, rgb(139 92 246 / 0.13), transparent 70%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .page-glow {
+    background:
+      radial-gradient(55rem 40rem at 0% 0%, rgb(0 113 227 / 0.2), transparent 70%),
+      radial-gradient(55rem 40rem at 100% 100%, rgb(139 92 246 / 0.16), transparent 70%);
+  }
+}
+
+/* Reveal on scroll (revealOnScroll in lib/motion.ts): elements below the screen wait
+   invisible, then fade up when they scroll into view. An animation, not a transition, so it
+   never clashes with an element's own hover transition (the cards' hover scale), and
+   `backwards` keeps the first frame during the stagger delay. Nothing stays applied after it
+   ends. The `translate` property, not transform: hover effects use `scale`, a separate one. */
+@keyframes reveal-in {
+  from { opacity: 0; translate: 0 24px; }
+}
+
+.reveal-pending {
+  opacity: 0;
+}
+
+.reveal-in {
+  animation: reveal-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-pending { opacity: 1; }
+  .reveal-in { animation: none; }
 }
 
 /* Page changes (View Transitions, turned on for every navigation in App.tsx). During the
