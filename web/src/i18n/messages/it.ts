@@ -291,6 +291,7 @@ export default {
     not_found: "Gruppo non trovato.",
     invalid_request: "La richiesta non è valida.",
     too_many_requests: "Troppi tentativi. Attendi qualche minuto e riprova.",
+    group_limit: "Puoi creare al massimo 10 gruppi al giorno. Riprova domani.",
     file_too_large: "L'immagine è troppo grande. Il massimo è 5 MB.",
     invalid_image: "Scegli un'immagine JPEG, PNG o WebP.",
     invalid_upload: "Scegli un'immagine da caricare.",

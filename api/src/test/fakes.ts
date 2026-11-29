@@ -83,6 +83,7 @@ export function fakeDeps(overrides: Partial<AppDeps> = {}): AppDeps {
       getById: async (id) => (id === sampleGroup().id ? sampleGroup() : undefined),
       // Writes need a signed-in owner; they're tested against Postgres (groups.write.db.test.ts).
       listByOwner: async () => [],
+      countCreatedInLastDay: async () => 0,
       create: async () => {
         throw new Error("fake groups.create not implemented");
       },

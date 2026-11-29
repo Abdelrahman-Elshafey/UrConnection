@@ -1,5 +1,5 @@
 import type { CreateGroupInput, Group, GroupListQuery, GroupListResponse, UpdateGroupInput } from "@urconnections/shared";
-import type { Kysely, Selectable } from "kysely";
+import { sql, type Kysely, type Selectable } from "kysely";
 import type { Database, GroupsTable } from "../../db/types";
 
 /**
@@ -12,6 +12,8 @@ export interface GroupsRepository {
   /** All groups owned by `userId`, newest first. */
   listByOwner(userId: string): Promise<Group[]>;
   create(userId: string, input: CreateGroupInput): Promise<Group>;
+  /** How many groups `userId` created in the last 24 hours (the daily creation limit). */
+  countCreatedInLastDay(userId: string): Promise<number>;
   /**
    * Ownership is part of every write query (`WHERE id = $1 AND user_id = $2`):
    * for someone else's group these find nothing and return undefined / false.
@@ -89,6 +91,17 @@ export function createGroupsRepository(db: Kysely<Database>): GroupsRepository {
     async listByOwner(userId) {
       const rows = await db.selectFrom("groups").select(COLUMNS).where("user_id", "=", userId).orderBy("id", "desc").execute();
       return rows.map(toGroup);
+    },
+
+    async countCreatedInLastDay(userId) {
+      // The database clock decides "24 hours ago", like the session checks. Uses groups_user_id_idx.
+      const row = await db
+        .selectFrom("groups")
+        .select((eb) => eb.fn.countAll<string>().as("count"))
+        .where("user_id", "=", userId)
+        .where("created_at", ">", sql<Date>`now() - interval '24 hours'`)
+        .executeTakeFirstOrThrow();
+      return Number(row.count); // Postgres count() is a bigint, which pg returns as a string
     },
 
     async create(userId, input) {
