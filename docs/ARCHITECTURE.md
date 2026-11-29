@@ -114,7 +114,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
   src/
     main.tsx                # initLocale(detectLocale()) first (no flash of English), then: self-hosted Inter (@fontsource-variable/inter) + StrictMode + QueryClientProvider + ToastProvider + <App/> + ReactQueryDevtools
     App.tsx                 # createBrowserRouter route tree; every page but home is `lazy` (own chunk); loaders requireAuth / redirectIfAuth / prefetchGroup; errorElement; hydrateFallbackElement; "*" → PageNotFound
-    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*), .reveal-pending/.reveal-in
+    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*), .reveal-pending/.reveal-in, .page-glow (soft blue/violet behind the glass cards and footer)
     i18n/                   # translations (own ~100-line layer, no library). See "Languages" in §4
       locales.ts            # LOCALES en/it/de/fr, LOCALE_NAMES, detectLocale() (saved choice → navigator.languages → en), saveLocale() (localStorage "locale")
       i18n.ts               # store (useSyncExternalStore) + useT() → { t, tn, locale } (tn = singular/plural); switchLocale() loads a language chunk, sets <html lang> and saves the choice (detected languages are never saved); initLocale() before the first render (waits at most 3 s for the language file, then starts in English and switches when it arrives); typed MessageKey ("nav.profile")
@@ -125,7 +125,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
     components/
       layout/RootLayout.tsx # <ScrollRestoration/> (React Router: top on new pages, restored on Back) + page-loading bar (useNavigation) + <Outlet/>
       layout/RouteError.tsx # errorElement: 404 response → NotFound; missing lazy chunk → "new version, reload"; anything else → "something went wrong"
-      layout/MainLayout.tsx # Navbar + VerifyEmailBanner + <Outlet/> + Footer
+      layout/MainLayout.tsx # Navbar + VerifyEmailBanner + <Outlet/> + Footer, over a fixed .page-glow layer (pages inside it have no background of their own)
       layout/Navbar.tsx     # sticky bar: logo, language (globe + code), avatar + Profile (one link), Sign Out, Create Group; Sign In carries ?next= (the current page). Phones (< sm): logo, Create Group, ☰
       layout/MobileMenu.tsx # the phone menu opened by ☰: native <dialog> (showModal) sliding in from the right; account links, LanguageSelect, Sign Out
       layout/Footer.tsx     # compact: one row (logo · links · LanguageSelect; Sign In/Register or Profile/Sign Out) + copyright line

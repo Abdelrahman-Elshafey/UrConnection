@@ -21,7 +21,7 @@ export default function RouteError() {
   if (import.meta.env.DEV) console.error(error); // the details, for the developer only
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center bg-white p-10 dark:bg-black">
+    <div className="flex min-h-[60vh] items-center justify-center p-10">
       <title>{pageTitle(t(outdated ? "routeError.updateTitle" : "routeError.errorTitle"))}</title>
       <div className="max-w-md text-center">
         <h1 className="mb-4 text-4xl font-black tracking-tighter text-black dark:text-white">

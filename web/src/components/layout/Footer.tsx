@@ -20,9 +20,9 @@ export default function Footer() {
   const { t } = useT();
 
   return (
-    // bg-…/70 + backdrop-blur: a translucent tint over the page's own background. The hairline
-    // on top separates it from the content without a heavy color change.
-    <footer className="w-full border-t border-black/5 bg-surface/70 px-6 py-6 backdrop-blur-xl transition-colors duration-200 dark:border-white/10 dark:bg-raised-dark/60">
+    // Frosted glass, like the group cards: translucent white over the page glow (MainLayout),
+    // blurred; a hairline on top instead of a solid grey block.
+    <footer className="w-full border-t border-black/5 bg-white/50 px-6 py-6 backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 md:flex-row md:justify-between">
         <Link to="/" className="text-lg font-extrabold tracking-tighter text-gray-900 transition-opacity hover:opacity-70 dark:text-gray-100">
           UrConnections

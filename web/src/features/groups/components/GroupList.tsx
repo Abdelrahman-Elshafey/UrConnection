@@ -31,7 +31,7 @@ export default function GroupList() {
   const listFailed = error !== null && !data;
 
   return (
-    <div className="min-h-screen w-full bg-white transition-colors duration-200 dark:bg-black">
+    <div className="min-h-screen w-full">
       <title>{pageTitle()}</title>
       <FilterBar
         filters={filters}
@@ -81,7 +81,7 @@ export default function GroupList() {
         {/* Location detection sends the visitor's IP address to ipapi.co: ask first (useGroupFilters). */}
         {askLocation && (
           <section
-            className="animate-fade-in mx-2 mb-12 flex flex-col items-start gap-6 rounded-4xl bg-surface p-6 dark:bg-raised-dark md:flex-row md:items-center md:justify-between md:p-8"
+            className="animate-fade-in mx-2 mb-12 flex flex-col items-start gap-6 rounded-4xl border border-black/5 bg-white/60 p-6 shadow-lg shadow-black/5 dark:border-white/10 dark:bg-white/5 md:flex-row md:items-center md:justify-between md:p-8"
           >
             <p className="flex items-start gap-4 text-sm font-medium leading-relaxed text-gray-600 dark:text-gray-300 md:text-base">
               <FiMapPin aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent" />

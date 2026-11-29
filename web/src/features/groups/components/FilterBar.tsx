@@ -81,7 +81,7 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
 
       {/* Filter bar under the hero. Not sticky: it scrolls away with the page, so the cards
           get the whole screen; the navbar alone stays on top. */}
-      <div className="border-b border-gray-100 bg-white px-6 py-4 transition-colors duration-200 dark:border-raised-dark dark:bg-black">
+      <div className="border-b border-black/5 px-6 py-4 dark:border-white/10">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-3">
           <FilterSelect aria-label={t("fields.country")} value={filters.country} onChange={(e) => onChange("country", e.target.value)}>
             <option value="">{t("groups.filters.global")}</option>

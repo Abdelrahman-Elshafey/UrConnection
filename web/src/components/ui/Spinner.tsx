@@ -34,7 +34,7 @@ export function Spinner({ size = "md", tone = "accent", className }: SpinnerProp
 /** A whole-page loading state, optionally with a caption. */
 export function PageSpinner({ label }: { label?: string }) {
   return (
-    <div className="flex h-screen items-center justify-center bg-white dark:bg-black">
+    <div className="flex h-screen items-center justify-center">
       <div className="flex flex-col items-center gap-6">
         <Spinner size="lg" />
         {label && <p className="text-xs font-bold uppercase tracking-[0.2em] text-gray-400">{label}</p>}

@@ -41,7 +41,7 @@ export default function ProfilePage() {
   if (isLoading || !user) return <PageSpinner />;
 
   return (
-    <div className="min-h-screen bg-white px-6 py-10 transition-colors duration-200 dark:bg-black">
+    <div className="min-h-screen px-6 py-10">
       <title>{pageTitle(t("profile.page.tabTitle"))}</title>
       <div className="mx-auto max-w-7xl">
         <PageHero lead={t("profile.page.heroLead")} accent={t("profile.page.heroAccent")} intro={t("profile.page.intro")} className="mb-10" />

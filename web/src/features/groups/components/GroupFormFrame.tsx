@@ -25,7 +25,7 @@ interface GroupFormFrameProps {
 export default function GroupFormFrame({ tabTitle, heroLead, intro, cancelTo, submitLabel, isPending, error, blockedMessage, onSubmit, children }: GroupFormFrameProps) {
   const { t } = useT();
   return (
-    <div className="min-h-screen w-full bg-white px-4 pb-25 pt-12 transition-colors duration-200 dark:bg-black">
+    <div className="min-h-screen w-full px-4 pb-25 pt-12">
       <title>{pageTitle(tabTitle)}</title>
       <div className="mx-auto flex max-w-7xl flex-col items-center">
         <BackLink to={cancelTo} className="mb-10 self-start lg:ml-20">

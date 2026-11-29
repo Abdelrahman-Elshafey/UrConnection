@@ -25,12 +25,12 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
   const owner = isOwner(user, group);
 
   return (
-    <article ref={revealOnScroll} className="group relative flex min-w-70 max-w-70 flex-col overflow-hidden rounded-4xl border border-gray-200 bg-surface px-6 pb-3 pt-6 shadow-lg transition duration-200 hover:scale-105 hover:border-gray-300 hover:shadow-2xl dark:border-black dark:bg-surface-dark dark:hover:border-line-dark">
+    <article ref={revealOnScroll} className="group relative flex min-w-70 max-w-70 flex-col overflow-hidden rounded-4xl border border-black/5 bg-white/60 px-6 pb-3 pt-6 shadow-lg shadow-black/5 transition duration-200 hover:scale-105 hover:bg-white/85 hover:shadow-xl dark:border-white/10 dark:bg-white/5 dark:shadow-black/40 dark:hover:bg-white/8">
       {/* One line, always: badges that don't fit truncate instead of wrapping, so every card's
           header has the same height (owner or not, short or long platform name). */}
       <div className="mb-8 flex items-center gap-2">
         <div className="flex min-w-0 flex-1 gap-2">
-          <span className="shrink-0 rounded-full border border-gray-100 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-black dark:border-line-dark dark:bg-black dark:text-white">
+          <span className="shrink-0 rounded-full border border-black/5 bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-black dark:border-white/10 dark:bg-white/10 dark:text-white">
             {t(`topics.${topic}`)}
           </span>
           <PlatformBadge platform={platform} className="min-w-0" />
@@ -47,7 +47,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
         )}
       </div>
 
-      <div className="mb-2 flex-1 border-b border-gray-400/50 pb-10 dark:border-line-dark/50">
+      <div className="mb-2 flex-1 border-b border-black/10 pb-10 dark:border-white/10">
         <h3 className="mb-3 text-base font-black leading-tight tracking-tighter text-black dark:text-white md:text-lg">{title}</h3>
         <p className="line-clamp-2 text-xs font-medium leading-relaxed text-gray-500 dark:text-gray-400 md:text-sm">{description}</p>
       </div>
@@ -62,7 +62,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
       </div>
 
       {(location || owner) && (
-        <div className="flex items-center gap-2 border-t border-gray-400/50 pb-0.5 pt-4 dark:border-line-dark/50">
+        <div className="flex items-center gap-2 border-t border-black/10 pb-0.5 pt-4 dark:border-white/10">
           {location && (
             <p className="flex min-w-0 items-center gap-2 text-xs font-bold uppercase text-gray-400 dark:text-gray-500">
               <FiMapPin aria-hidden className="h-3 w-3 shrink-0 text-red-500/50" />

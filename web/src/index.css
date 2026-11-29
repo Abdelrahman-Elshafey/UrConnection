@@ -93,6 +93,25 @@
   .nav-progress { animation: none; opacity: 1; transform: scaleX(0.6); }
 }
 
+/* The page glow (MainLayout): two very soft color clouds, the brand blue top left and a
+   violet bottom right, fixed behind the page. Glass needs something behind it: a translucent
+   card over plain white just looks grey. Gradients have no detail, so the cards don't need
+   an expensive backdrop blur to look frosted over them. A bit stronger in dark mode, where
+   the same tint over black would be invisible. */
+.page-glow {
+  background:
+    radial-gradient(55rem 40rem at 0% 0%, rgb(0 113 227 / 0.14), transparent 70%),
+    radial-gradient(55rem 40rem at 100% 100%, rgb(139 92 246 / 0.13), transparent 70%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .page-glow {
+    background:
+      radial-gradient(55rem 40rem at 0% 0%, rgb(0 113 227 / 0.2), transparent 70%),
+      radial-gradient(55rem 40rem at 100% 100%, rgb(139 92 246 / 0.16), transparent 70%);
+  }
+}
+
 /* Reveal on scroll (revealOnScroll in lib/motion.ts): elements below the screen wait
    invisible, then fade up when they scroll into view. An animation, not a transition, so it
    never clashes with an element's own hover transition (the cards' hover scale), and
