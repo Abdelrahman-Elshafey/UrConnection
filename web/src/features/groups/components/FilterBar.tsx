@@ -1,5 +1,6 @@
 import { COUNTRY_LIST, TOPICS } from "@urconnections/shared";
 import { useRef, type ComponentProps } from "react";
+import { FiSearch } from "react-icons/fi";
 import { cx } from "../../../components/ui/cx";
 import { glass } from "../../../components/ui/glass";
 import { PageHero } from "../../../components/ui/PageHero";
@@ -68,7 +69,9 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 e.preventDefault();
                 onSearch(searchRef.current?.value ?? "");
               }}
-              className="flex w-full items-center rounded-[40px] border border-black/5 bg-white p-1.5 pl-6 shadow-lg shadow-black/5 transition focus-within:ring-4 focus-within:ring-accent/25 dark:border-white/10 dark:bg-raised-dark"
+              // items-stretch + overflow-hidden: the button is exactly as tall as the bar and its
+              // round end is the bar's round end.
+              className="flex w-full items-stretch overflow-hidden rounded-full border border-black/5 bg-white pl-6 shadow-lg shadow-black/5 transition focus-within:ring-4 focus-within:ring-accent/25 dark:border-white/10 dark:bg-raised-dark"
             >
               <input
                 key={filters.query}
@@ -77,12 +80,19 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
                 aria-label={t("groups.filters.searchLabel")}
                 placeholder={t("groups.filters.searchPlaceholder")}
                 defaultValue={filters.query}
-                className="w-full min-w-0 flex-1 bg-transparent text-lg font-medium text-ink outline-none placeholder:font-normal placeholder:text-gray-500 focus:placeholder:text-transparent dark:text-ink-dark md:text-xl"
+                className="w-full min-w-0 flex-1 bg-transparent py-4 text-lg font-medium text-ink outline-none placeholder:font-normal placeholder:text-gray-500 focus:placeholder:text-transparent dark:text-ink-dark md:text-xl"
               />
               {/* The hero's main action, so the blue one (it was black, and vanished on the dark
-                  field in dark mode). Narrower on phones, so the placeholder fits. */}
-              <button type="submit" className="shrink-0 rounded-full bg-accent px-6 py-3 font-bold text-white shadow-md shadow-accent/20 transition hover:brightness-110 active:scale-95 md:px-10">
-                {t("groups.filters.search")}
+                  field in dark mode). Full height of the bar, and a hover of its own: a blue-to-
+                  violet gradient (the page glow's two colors) fades in over the blue, with a soft
+                  blue glow, and the icon tilts. Narrower on phones, so the placeholder fits. */}
+              <button
+                type="submit"
+                className="group/search relative flex shrink-0 items-center gap-2 overflow-hidden rounded-full bg-accent px-6 font-bold text-white transition-[box-shadow,scale] duration-300 ease-out hover:shadow-[0_0_28px_rgb(0_113_227/0.45)] active:scale-[0.97] md:px-10"
+              >
+                <span aria-hidden className="absolute inset-0 bg-linear-to-r from-accent via-[#4f6ef7] to-violet-500 opacity-0 transition-opacity duration-300 ease-out group-hover/search:opacity-100" />
+                <FiSearch aria-hidden className="relative h-5 w-5 transition-transform duration-300 ease-out group-hover/search:-rotate-12 group-hover/search:scale-110" />
+                <span className="relative">{t("groups.filters.search")}</span>
               </button>
             </form>
           </search>
