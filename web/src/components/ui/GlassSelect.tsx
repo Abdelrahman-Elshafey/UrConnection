@@ -19,11 +19,16 @@ interface Option {
   value: string;
   label: string;
   disabled: boolean;
+  /** The option's language (the language picker: "Deutsch" read with a German voice). */
+  lang?: string;
 }
 
 type GlassSelectProps = ComponentProps<"select"> & {
   /** A chevron at the end of the button (form fields; the home filters go without). */
   chevron?: boolean;
+  /** Which edge the list lines up with: "start" (left, default) or "end" (right, for a
+   * dropdown at the right edge of the screen, like the footer's language picker). */
+  align?: "start" | "end";
 };
 
 /** The <option> children, as data: value, text, disabled. */
@@ -34,6 +39,7 @@ function readOptions(children: ComponentProps<"select">["children"]): Option[] {
       value: String(option.props.value ?? ""),
       label: Children.toArray(option.props.children).join(""),
       disabled: !!option.props.disabled,
+      lang: option.props.lang,
     }));
 }
 
@@ -62,6 +68,7 @@ const TYPEAHEAD_RESET_MS = 600;
  */
 export function GlassSelect({
   chevron = false,
+  align = "start",
   className,
   children,
   id,
@@ -282,11 +289,12 @@ export function GlassSelect({
           onPointerDown={(e) => e.preventDefault()}
           className={cx(
             // Frosted glass, like the navbar's language menu; fades and slides in (starting:).
-            "absolute left-0 z-50 max-h-72 w-max min-w-full max-w-[min(22rem,90vw)] overflow-y-auto overscroll-contain rounded-2xl p-1.5",
+            "absolute z-50 max-h-72 w-max min-w-full max-w-[min(22rem,90vw)] overflow-y-auto overscroll-contain rounded-2xl p-1.5",
             "border border-black/5 bg-white/75 shadow-xl shadow-black/10 backdrop-blur-xl backdrop-saturate-150",
             "dark:border-white/10 dark:bg-raised-dark/75 dark:shadow-black/50",
             "transition-[opacity,translate] duration-200 ease-out starting:opacity-0 motion-reduce:transition-none",
             placement === "down" ? "top-full mt-2 starting:-translate-y-1" : "bottom-full mb-2 starting:translate-y-1",
+            align === "end" ? "right-0" : "left-0",
           )}
         >
           {options.map((option, index) =>
@@ -296,6 +304,7 @@ export function GlassSelect({
                 key={`${option.value}-${index}`}
                 id={`${listId}-${index}`}
                 data-index={index}
+                lang={option.lang}
                 role="option"
                 aria-selected={option === selected}
                 onPointerMove={() => setActive(index)}

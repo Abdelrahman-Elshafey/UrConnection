@@ -7,13 +7,13 @@ Find practical and social groups throughout all the platforms near you, or onlin
 > How it was built, stage by stage: [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 
 ## Features
-- **Discover groups**: search, filter by topic / country / city / platform, with your country and city pre-selected from your location
+- **Discover groups**: search, filter by topic / country / city / platform; with your consent, your country and city are pre-selected from your location
 - **Create groups**: validated form; the meeting link must match the chosen platform
 - **Manage your groups**: only the creator can edit (title, description, topic, location) or delete a group; the link and platform stay fixed
 - **Accounts**: email + password sign-up and login on our own API (argon2id passwords, secure session cookies), email verification, forgot/reset password, and "Continue with Google" (OAuth 2.0 with PKCE, handled by our API)
 - **Profile**: edit your details and upload an avatar (JPEG/PNG/WebP up to 5 MB; the API checks the real image, converts it to a 512px WebP and stores it in S3-compatible storage)
 - **Four languages**: English, Italiano, Deutsch and Français (switch in the navbar, the phone menu or the footer; the first visit follows the browser's language)
-- Light and dark mode (follows the system), responsive layout
+- Light and dark mode (follows the system), responsive layout; a calm "glass" design with smooth page transitions, and reduced motion respected
 
 ## Tech stack
 | Part | Stack |
