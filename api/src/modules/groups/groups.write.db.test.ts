@@ -110,6 +110,22 @@ describe("POST /api/groups", () => {
   });
 });
 
+describe("daily creation limit", () => {
+  it("counts only this user's groups of the last 24 hours: the 11th is refused, others unaffected", async () => {
+    // alice and bob come from beforeEach. An old group doesn't count: 25 hours ago.
+    await db
+      .insertInto("groups")
+      .values({ ...newGroup, topic: "Math", platform: "discord", user_id: aliceId, created_at: new Date(Date.now() - 25 * 60 * 60 * 1000) })
+      .execute();
+    for (let i = 0; i < 10; i++) expect((await create(alice)).status).toBe(201);
+
+    const refused = await create(alice);
+    expect(refused.status).toBe(429);
+    expect(refused.body.error.code).toBe("group_limit");
+    expect((await create(bob)).status).toBe(201); // someone else's limit is their own
+  });
+});
+
 describe("PATCH /api/groups/:id", () => {
   let groupId: string;
   beforeEach(async () => {

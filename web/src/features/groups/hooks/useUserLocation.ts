@@ -114,8 +114,17 @@ async function fetchLocation(): Promise<UserLocation> {
   }
 }
 
+/** Deletes the cached location (the visitor said no to detection). */
+export function forgetSavedLocation(): void {
+  try {
+    localStorage.removeItem(LOCATION_STORAGE_KEY);
+  } catch {
+    // storage blocked: there is nothing saved either
+  }
+}
+
 /**
- * Detects the user's country and city on first visit.
+ * Detects the user's country and city on first visit, once they agreed (locationConsent.ts).
  * staleTime: Infinity, because location doesn't change mid-session.
  *
  * `enabled`: only ask when the answer will be used. Each lookup sends the visitor's IP address

@@ -100,6 +100,10 @@ export const en = {
       available_one: "{count} group available in your network",
       available_other: "{count} groups available in your network",
       detecting: "Detecting Location",
+      // Asked once before location detection (it sends the visitor's IP address to ipapi.co).
+      locationQuestion: "Show groups near you? We would estimate your country and city from your IP address, using the service ipapi.co.",
+      locationAccept: "Use my location",
+      locationDecline: "No thanks",
       clearAll: "Clear all",
       retry: "Retry Connection",
       emptyTitle: "No groups found.",
@@ -291,6 +295,8 @@ export const en = {
     not_found: "Group not found",
     invalid_request: "The request is invalid",
     too_many_requests: "Too many attempts. Please wait a few minutes and try again.",
+    // The number is GROUPS_PER_DAY in api/src/modules/groups/groups.routes.ts.
+    group_limit: "You can create up to 10 groups a day. Please try again tomorrow.",
     file_too_large: "That image is too large. The maximum is 5 MB.",
     invalid_image: "Please choose a JPEG, PNG or WebP image.",
     invalid_upload: "Choose an image to upload.",

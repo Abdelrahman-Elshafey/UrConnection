@@ -2,7 +2,7 @@ import { z } from "../zod";
 import { VALIDATION_MESSAGES } from "./messages";
 import { profileFields } from "./profile";
 
-const email = z.email(VALIDATION_MESSAGES.emailInvalid).max(254);
+const email = z.email(VALIDATION_MESSAGES.emailInvalid).max(254, VALIDATION_MESSAGES.emailMax);
 
 /**
  * Password policy for new passwords. Each rule has its own message; forms show the
@@ -22,7 +22,7 @@ export const passwordSchema = z
 /** POST /api/auth/login. Only checks the password is present: never reveal the policy on login. */
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1, VALIDATION_MESSAGES.passwordRequired).max(200),
+  password: z.string().min(1, VALIDATION_MESSAGES.passwordRequired).max(200, VALIDATION_MESSAGES.passwordMax),
 });
 
 /** POST /api/auth/register. Profile fields are optional and default to "". */

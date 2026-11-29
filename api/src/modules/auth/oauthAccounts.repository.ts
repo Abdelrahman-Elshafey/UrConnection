@@ -9,12 +9,22 @@ export type GoogleSignInOutcome =
   | "linked_unverified" // same email but never verified: Google's proof wins, see below
   | "created"; // a brand-new account
 
+export interface GoogleSignInResult {
+  userId: string;
+  outcome: GoogleSignInOutcome;
+  /**
+   * Only for "linked_unverified": the storage key of the picture the unproven account had.
+   * The caller deletes the file (storage isn't part of the database transaction).
+   */
+  removedAvatarKey?: string;
+}
+
 export interface OAuthAccountsRepository {
   /**
    * Finds or creates the user for a Google profile whose email Google has verified,
    * and links them. Everything happens in one transaction: no half-linked accounts.
    */
-  signInWithGoogle(profile: GoogleProfile): Promise<{ userId: string; outcome: GoogleSignInOutcome }>;
+  signInWithGoogle(profile: GoogleProfile): Promise<GoogleSignInResult>;
 }
 
 export function createOAuthAccountsRepository(db: Kysely<Database>): OAuthAccountsRepository {
@@ -36,13 +46,14 @@ export function createOAuthAccountsRepository(db: Kysely<Database>): OAuthAccoun
         //    same moment can't both decide what to do with it.
         const existing = await trx
           .selectFrom("users")
-          .select(["id", "email_verified_at"])
+          .select(["id", "email_verified_at", "avatar_key"])
           .where("email", "=", profile.email)
           .forUpdate()
           .executeTakeFirst();
 
         let userId: string;
         let outcome: GoogleSignInOutcome;
+        let removedAvatarKey: string | undefined;
         if (existing && existing.email_verified_at !== null) {
           // Both sides proved they own this address: it's the same person. Link.
           userId = existing.id;
@@ -54,11 +65,22 @@ export function createOAuthAccountsRepository(db: Kysely<Database>): OAuthAccoun
           // open. Google has just proved who owns the address, so the owner wins: the
           // unproven password is removed and every existing session is ended.
           // (A real owner who forgot to verify can set a password again with "Forgot password".)
+          // The profile goes too: whatever the unproven account typed (name, phone, place) or
+          // uploaded (picture) isn't the owner's. The name restarts from Google's.
           userId = existing.id;
           outcome = "linked_unverified";
+          removedAvatarKey = existing.avatar_key ?? undefined;
           await trx
             .updateTable("users")
-            .set({ password_hash: null, email_verified_at: sql<Date>`now()` })
+            .set({
+              password_hash: null,
+              email_verified_at: sql<Date>`now()`,
+              display_name: profile.name,
+              phone: "",
+              country: "",
+              city: "",
+              avatar_key: null,
+            })
             .where("id", "=", userId)
             .execute();
           await trx.deleteFrom("sessions").where("user_id", "=", userId).execute();
@@ -83,7 +105,7 @@ export function createOAuthAccountsRepository(db: Kysely<Database>): OAuthAccoun
           .insertInto("oauth_accounts")
           .values({ provider: "google", provider_user_id: profile.sub, user_id: userId })
           .execute();
-        return { userId, outcome };
+        return { userId, outcome, ...(removedAvatarKey && { removedAvatarKey }) };
       });
     },
   };

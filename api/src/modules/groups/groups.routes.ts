@@ -21,6 +21,14 @@ export interface GroupsDeps {
 // ("exists, but not yours") would confirm to a stranger that a hidden id is real.
 const notFound = () => new HttpError(404, "not_found", "Group not found");
 
+/**
+ * SECURITY (abuse): at most this many new groups per user in any 24 hours, so one account
+ * can't flood the site with spam groups. Counted in the database, not in memory: it
+ * survives restarts and deploys, and only groups really created count (a form error
+ * doesn't use one up). The web's apiErrors.group_limit texts say "10": keep them in step.
+ */
+export const GROUPS_PER_DAY = 10;
+
 /** The :id URL parameter as a UUID, or a 404 (instead of a 500 from Postgres's uuid cast). */
 function groupId(req: Request): string {
   const id = z.uuid().safeParse(req.params.id);
@@ -57,6 +65,9 @@ export function groupsRouter({ groups }: GroupsDeps): Router {
   router.post("/", requireAuth, requireVerified, async (req, res) => {
     const input = parseOrThrow(createGroupSchema, req.body);
     checkCity(input);
+    if ((await groups.countCreatedInLastDay(signedInUser(req).id)) >= GROUPS_PER_DAY) {
+      throw new HttpError(429, "group_limit", `You can create up to ${GROUPS_PER_DAY} groups a day. Please try again tomorrow.`);
+    }
     // SECURITY: the owner is whoever is signed in. A `user_id` in the body is ignored
     // (zod drops unknown keys), so nobody can create groups in someone else's name.
     const group: Group = await groups.create(signedInUser(req).id, input);
