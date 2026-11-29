@@ -72,7 +72,9 @@ export default function FilterBar({ filters, onChange, onSearch }: FilterBarProp
               // items-stretch + overflow-hidden: the button is exactly as tall as the bar and its
               // round end is the bar's round end. No border in light mode, only the soft shadow; in dark
               // mode a faint edge, or the dark bar would melt into the dark page.
-              className="group/bar flex w-full items-stretch overflow-hidden rounded-full bg-white pl-6 shadow-lg shadow-black/5 transition focus-within:ring-4 focus-within:ring-accent/25 dark:border dark:border-white/10 dark:bg-raised-dark"
+              // No focus ring: the search button widening to show "Search" (group-focus-within/bar)
+              // is the sign that the field is active, with the text cursor.
+              className="group/bar flex w-full items-stretch overflow-hidden rounded-full bg-white pl-6 shadow-lg shadow-black/5 dark:border dark:border-white/10 dark:bg-raised-dark"
             >
               <input
                 key={filters.query}
