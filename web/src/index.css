@@ -130,6 +130,91 @@
   }
 }
 
+/* The home filters' dropdown list (.glass-select, FilterBar). A native <select>'s list is
+   drawn by the browser and can't normally be styled; `appearance: base-select` (Chrome and
+   Edge 135+, "customizable select") lets us restyle it while keeping everything the native
+   one does: keyboard, type-to-find among 200 countries, screen readers, the phone picker.
+   Browsers without it keep their own list (the @supports guard), so nothing breaks there.
+   ::picker(select) is the list panel: frosted glass like the navbar's language menu, fading
+   and sliding in (@starting-style gives the first frame). */
+@supports (appearance: base-select) {
+  .glass-select,
+  .glass-select::picker(select) {
+    appearance: base-select;
+  }
+  .glass-select {
+    justify-content: center; /* base-select lays the button out as a flex row */
+  }
+  .glass-select::picker-icon,
+  .glass-select option::checkmark {
+    display: none;
+  }
+  .glass-select::picker(select) {
+    margin-block: 8px;
+    padding: 6px;
+    max-height: 20rem;
+    border: 1px solid rgb(0 0 0 / 0.06);
+    border-radius: 20px;
+    background: rgb(255 255 255 / 0.72);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: 0 20px 50px rgb(0 0 0 / 0.12);
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity 200ms ease-out, translate 200ms ease-out, display 200ms allow-discrete, overlay 200ms allow-discrete;
+  }
+  .glass-select:not(:open)::picker(select) {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+  @starting-style {
+    .glass-select:open::picker(select) {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+  .glass-select option {
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition: background-color 200ms ease-out, color 200ms ease-out;
+  }
+  .glass-select option:hover,
+  .glass-select option:focus-visible {
+    background: rgb(0 113 227 / 0.08);
+    outline: none;
+  }
+  .glass-select option:checked {
+    background: rgb(0 113 227 / 0.12);
+    color: var(--color-accent);
+  }
+  @media (prefers-color-scheme: dark) {
+    .glass-select::picker(select) {
+      border-color: rgb(255 255 255 / 0.1);
+      background: rgb(29 29 31 / 0.72);
+      box-shadow: 0 20px 50px rgb(0 0 0 / 0.5);
+    }
+    .glass-select option {
+      color: var(--color-ink-dark);
+    }
+    .glass-select option:hover,
+    .glass-select option:focus-visible {
+      background: rgb(255 255 255 / 0.08);
+    }
+    .glass-select option:checked {
+      background: rgb(0 113 227 / 0.25);
+      color: #fff;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-select::picker(select) {
+      transition: none;
+    }
+  }
+}
+
 /* Reveal on scroll (revealOnScroll in lib/motion.ts): elements below the screen wait
    invisible, then fade up when they scroll into view. An animation, not a transition, so it
    never clashes with an element's own hover transition (the cards' hover scale), and

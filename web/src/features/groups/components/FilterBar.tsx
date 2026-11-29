@@ -24,7 +24,9 @@ interface FilterBarProps {
 /**
  * A compact select for the filter bar. Each one needs an aria-label: there's no visible label
  * (audit A2). All three have the same width (two per row on a phone, then in one row), so
- * the row looks even whatever "Global" / "All Cities" / "All Platforms" says.
+ * the row looks even whatever "All countries" / "All cities" / "All platforms" says.
+ * No arrow (appearance-none): a clean glass pill. In Chrome/Edge 135+ the list that opens is
+ * our own glass panel too (.glass-select in index.css); other browsers show their native list.
  */
 function FilterSelect({ className, ...props }: ComponentProps<"select"> & { "aria-label": string }) {
   return (
@@ -32,7 +34,7 @@ function FilterSelect({ className, ...props }: ComponentProps<"select"> & { "ari
       {...props}
       className={cx(
         // Eased like the topic pills: the glass turns more solid on hover over 300 ms.
-        "w-40 rounded-3xl px-3 py-3 text-center text-sm font-bold text-ink transition duration-300 ease-out hover:bg-white/90 focus:border-accent disabled:opacity-50 disabled:hover:bg-white/60 dark:text-ink-dark dark:hover:bg-white/10 sm:w-52 md:text-base",
+        "glass-select w-40 appearance-none rounded-3xl px-3 py-3 text-center text-sm font-bold text-ink transition duration-300 ease-out hover:bg-white/90 focus:border-accent disabled:opacity-50 disabled:hover:bg-white/60 dark:text-ink-dark dark:hover:bg-white/10 sm:w-52 md:text-base",
         glass,
         className,
       )}
