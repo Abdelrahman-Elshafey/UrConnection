@@ -2,6 +2,7 @@ import { COUNTRY_LIST, TOPICS } from "@urconnections/shared";
 import { useRef, type ComponentProps } from "react";
 import { FiSearch } from "react-icons/fi";
 import { cx } from "../../../components/ui/cx";
+import { GlassSelect } from "../../../components/ui/GlassSelect";
 import { glass } from "../../../components/ui/glass";
 import { PageHero } from "../../../components/ui/PageHero";
 import { useT } from "../../../i18n/i18n";
@@ -22,19 +23,19 @@ interface FilterBarProps {
 }
 
 /**
- * A compact select for the filter bar. Each one needs an aria-label: there's no visible label
+ * A compact dropdown for the filter bar. Each one needs an aria-label: there's no visible label
  * (audit A2). All three have the same width (two per row on a phone, then in one row), so
  * the row looks even whatever "All countries" / "All cities" / "All platforms" says.
- * No arrow (appearance-none): a clean glass pill. In Chrome/Edge 135+ the list that opens is
- * our own glass panel too (.glass-select in index.css); other browsers show their native list.
+ * A clean glass pill without an arrow; the list that opens is our own glass panel in every
+ * browser (GlassSelect).
  */
 function FilterSelect({ className, ...props }: ComponentProps<"select"> & { "aria-label": string }) {
   return (
-    <select
+    <GlassSelect
       {...props}
       className={cx(
         // Eased like the topic pills: the glass turns more solid on hover over 300 ms.
-        "glass-select w-40 appearance-none rounded-3xl px-3 py-3 text-center text-sm font-bold text-ink transition duration-300 ease-out hover:bg-white/90 focus:border-accent disabled:opacity-50 disabled:hover:bg-white/60 dark:text-ink-dark dark:hover:bg-white/10 sm:w-52 md:text-base",
+        "w-40 justify-center rounded-3xl px-3 py-3 text-sm font-bold text-ink transition duration-300 ease-out hover:bg-white/90 focus-visible:border-accent disabled:opacity-50 disabled:hover:bg-white/60 dark:text-ink-dark dark:hover:bg-white/10 sm:w-52 md:text-base",
         glass,
         className,
       )}

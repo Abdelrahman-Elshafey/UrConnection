@@ -1,8 +1,9 @@
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
-import { FiChevronDown, FiEye, FiEyeOff } from "react-icons/fi";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 import { useErrorText } from "../../i18n/errors";
 import { useT } from "../../i18n/i18n";
 import { cx } from "./cx";
+import { GlassSelect } from "./GlassSelect";
 
 /*
  * Form fields (audits D3 and A1). Each one is a label + control + optional hint/error,
@@ -112,12 +113,11 @@ export function SelectField({ label, error, hint, onSurface, className, children
   const id = useId();
   return (
     <FieldShell id={id} label={label} error={error} hint={hint}>
-      <div className="relative">
-        <select {...select} {...a11y(id, { error, hint })} className={cx(controlClass(!!error, onSurface), "appearance-none pr-12", className)}>
-          {children}
-        </select>
-        <FiChevronDown aria-hidden className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
-      </div>
+      {/* Our glass dropdown (GlassSelect) instead of a native <select>, whose list can't be
+          styled in every browser. Same props, so {...register("topic")} works unchanged. */}
+      <GlassSelect {...select} {...a11y(id, { error, hint })} chevron className={cx(controlClass(!!error, onSurface), "text-left", className)}>
+        {children}
+      </GlassSelect>
     </FieldShell>
   );
 }
