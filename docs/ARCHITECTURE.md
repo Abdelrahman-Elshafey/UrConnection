@@ -114,7 +114,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
   src/
     main.tsx                # initLocale(detectLocale()) first (no flash of English), then: self-hosted Inter (@fontsource-variable/inter) + StrictMode + QueryClientProvider + ToastProvider + <App/> + ReactQueryDevtools
     App.tsx                 # createBrowserRouter route tree; every page but home is `lazy` (own chunk); loaders requireAuth / redirectIfAuth / prefetchGroup; errorElement; hydrateFallbackElement; "*" → PageNotFound
-    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress
+    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*)
     i18n/                   # translations (own ~100-line layer, no library). See "Languages" in §4
       locales.ts            # LOCALES en/it/de/fr, LOCALE_NAMES, detectLocale() (saved choice → navigator.languages → en), saveLocale() (localStorage "locale")
       i18n.ts               # store (useSyncExternalStore) + useT() → { t, tn, locale } (tn = singular/plural); switchLocale() loads a language chunk, sets <html lang> and saves the choice (detected languages are never saved); initLocale() before the first render (waits at most 3 s for the language file, then starts in English and switches when it arrives); typed MessageKey ("nav.profile")
@@ -243,6 +243,7 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 - The loaders read the session through the cache: `queryClient.ensureQueryData(sessionQueryOptions)`, with the shared `queryClient` in `web/src/lib/queryClient.ts`. `prefetchGroup` starts `GET /api/groups/:id` (`prefetchQuery(groupDetailQuery(id))`, never throws) while the GroupDetail chunk downloads.
 - `hydrateFallbackElement: <PageSpinner/>` on the root route shows a spinner while loaders and lazy pages load on the first page load. On later navigations the current page stays visible and `RootLayout` shows a thin progress bar (after 150 ms).
 - Unknown addresses render `NotFound` (`*` route). Errors (a loader throws, a chunk fails to download, a render crash) render `RouteError`.
+- Page changes cross-fade (View Transitions API): `App.tsx` wraps `router.navigate` so every navigation that changes the pathname gets `viewTransition: true` (filter changes, which only change `?params`, don't); the fade is styled in `index.css`, and the navbar (`view-transition-name: site-nav`) stays put. Off for `prefers-reduced-motion`; browsers without the API switch pages as before.
 - `RootLayout` renders React Router's `<ScrollRestoration/>`. Each page sets its tab title with a React 19 `<title>` element (`lib/pageTitle.ts`).
 
 ## 3. Data layer
