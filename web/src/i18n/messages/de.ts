@@ -42,11 +42,8 @@ export default {
   },
   footer: {
     // "Gruppen", not "Entdecken": the wider word overflowed 360px phones (spaced capitals).
-    explore: "Gruppen",
     allGroups: "Alle Gruppen",
     createGroup: "Gruppe erstellen",
-    tagline: "Eine Premium-Plattform für fokussierte Communities und berufliches Networking. Finde deine Leute, überall auf der Welt.",
-    account: "Konto",
     profile: "Profil",
     signIn: "Anmelden",
     signOut: "Abmelden",

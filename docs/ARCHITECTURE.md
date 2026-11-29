@@ -128,7 +128,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
       layout/MainLayout.tsx # Navbar + VerifyEmailBanner + <Outlet/> + Footer
       layout/Navbar.tsx     # sticky bar: logo, language (globe + code), avatar + Profile (one link), Sign Out, Create Group; Sign In carries ?next= (the current page). Phones (< sm): logo, Create Group, ☰
       layout/MobileMenu.tsx # the phone menu opened by ☰: native <dialog> (showModal) sliding in from the right; account links, LanguageSelect, Sign Out
-      layout/Footer.tsx     # Explore / Account columns (Sign In, Register → /signup) + LanguageSelect next to the copyright
+      layout/Footer.tsx     # compact: one row (logo · links · LanguageSelect; Sign In/Register or Profile/Sign Out) + copyright line
       layout/LanguageSelect.tsx  # native <select> of LOCALES (names in their own language) → switchLocale(); variant footer | menu
       layout/LanguageMenu.tsx    # the navbar's switch from `sm` up: 🌐 + code pill opening our own panel of LOCALES (disclosure pattern: aria-expanded, ↑↓ Home End, Escape, click outside / Tab away closes)
       ui/                   # the UI kit (Stage 11). Pages build on these; no raw button/input styling in pages
@@ -197,7 +197,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         components/CreateGroupPage.tsx  # /create: createGroupSchema via formResolver; platform change clears the link; unverified email → notice + disabled submit
         components/EditGroupPage.tsx  # /groups/:groupId/edit (requireAuth): non-owners see Not Found; platform + link read-only
       profile/
-        components/ProfilePage.tsx    # /profile: Account Information section + "Your Groups" grid (DeleteGroupDialog)
+        components/ProfilePage.tsx    # /profile: Account Information section + "Your Groups" grid, 8 at a time + "Load more" (GROUPS_STEP; DeleteGroupDialog)
         components/ProfileDetails.tsx # read view ⇄ edit form (profileSchema); form filled only on "Edit" (B22); toast on save
         components/ProfileAvatar.tsx  # picture + upload/remove with toasts; quick type/size check (AVATAR_MIME_TYPES, AVATAR_MAX_BYTES)
         api/avatarApi.ts              # uploadAvatar(file) = PUT multipart, removeAvatar() = DELETE; both return the updated user
@@ -212,7 +212,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
 - **Dependency injection:** `createApp(deps)` receives things like `checkDatabase`, so tests use fakes and never need a database or an open port.
 - **Endpoints so far:**
   - `GET /api/health`
-  - `GET /api/groups?query&topic&country&city&platform&cursor&limit`: newest first, `{ items, nextCursor }`. limit 1–50 (default 24); bad values → 400 with `details`
+  - `GET /api/groups?query&topic&country&city&platform&cursor&limit`: newest first, `{ items, nextCursor }`. limit 1–50 (default 20); bad values → 400 with `details`
   - `GET /api/groups/:id`: one group; unknown or malformed id → 404
   - `POST /api/auth/register` → 201 `{ user }` + session cookie (409 email_taken, 400 policy) · `POST /api/auth/login` → 200 `{ user }` (401 invalid_credentials, 429) · `POST /api/auth/logout` → 204 · `GET /api/auth/me` → `{ user | null }` (no-store)
   - `PATCH /api/users/me` → `{ user }` (401 without a session; a city outside its country → 400) · `GET /api/users/me/groups` → `{ items }`

@@ -39,11 +39,8 @@ export default {
     register: "Registrati",
   },
   footer: {
-    explore: "Esplora",
     allGroups: "Tutti i gruppi",
     createGroup: "Crea un gruppo",
-    tagline: "Una piattaforma premium per community mirate e networking professionale. Trova la tua tribù, ovunque nel mondo.",
-    account: "Account",
     profile: "Profilo",
     signIn: "Accedi",
     signOut: "Esci",

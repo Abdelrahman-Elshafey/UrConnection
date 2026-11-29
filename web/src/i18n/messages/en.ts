@@ -53,11 +53,8 @@ export const en = {
     register: "Register",
   },
   footer: {
-    explore: "Explore",
     allGroups: "All Groups",
     createGroup: "Create a Group",
-    tagline: "A premium platform for focused communities and professional networking. Find your tribe, anywhere in the world.",
-    account: "Account",
     profile: "Profile",
     signIn: "Sign In",
     signOut: "Sign Out",

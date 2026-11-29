@@ -1,6 +1,6 @@
 import type { Group } from "@urconnections/shared";
 import { useState } from "react";
-import { ButtonLink } from "../../../components/ui/Button";
+import { Button, ButtonLink } from "../../../components/ui/Button";
 import { PageHero } from "../../../components/ui/PageHero";
 import { PageSpinner } from "../../../components/ui/Spinner";
 import { useT } from "../../../i18n/i18n";
@@ -22,11 +22,19 @@ function SectionIntro({ title, children }: { title: string; children: string }) 
   );
 }
 
+/**
+ * How many of your groups show at first, and how many more each "Load more" adds: two rows
+ * of the widest grid, so the footer stays close. The API sends all your groups at once
+ * (GET /api/users/me/groups, one small list), so this only limits what is rendered.
+ */
+const GROUPS_STEP = 8;
+
 /** /profile: your account details and the groups you created. */
 export default function ProfilePage() {
   const { data: user, isLoading } = useUser();
   const { data: groups, isLoading: isGroupsLoading } = useMyGroups(!!user);
   const [toDelete, setToDelete] = useState<Group | null>(null);
+  const [shownGroups, setShownGroups] = useState(GROUPS_STEP);
   const { t } = useT();
 
   // The route loader guarantees a session, so `user` is only missing while loading.
@@ -61,11 +69,20 @@ export default function ProfilePage() {
               ))}
             </div>
           ) : groups && groups.length > 0 ? (
-            <div className="mx-4 grid grid-cols-1 justify-items-center gap-8 md:grid-cols-2 md:gap-10 lg:grid-cols-3 xl:grid-cols-4">
-              {groups.map((group) => (
-                <GroupCard key={group.id} group={group} onDelete={setToDelete} />
-              ))}
-            </div>
+            <>
+              <div className="mx-4 grid grid-cols-1 justify-items-center gap-8 md:grid-cols-2 md:gap-10 lg:grid-cols-3 xl:grid-cols-4">
+                {groups.slice(0, shownGroups).map((group) => (
+                  <GroupCard key={group.id} group={group} onDelete={setToDelete} />
+                ))}
+              </div>
+              {groups.length > shownGroups && (
+                <div className="mt-16 flex justify-center">
+                  <Button variant="dark" onClick={() => setShownGroups((shown) => shown + GROUPS_STEP)} className="uppercase tracking-widest">
+                    {t("groups.list.loadMore")}
+                  </Button>
+                </div>
+              )}
+            </>
           ) : (
             <div className="rounded-[40px] bg-surface p-20 text-center dark:bg-surface-dark">
               <p className="mb-8 text-2xl font-bold text-gray-400 dark:text-gray-600">{t("profile.page.empty")}</p>

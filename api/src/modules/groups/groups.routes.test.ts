@@ -33,10 +33,10 @@ describe("GET /api/groups", () => {
     expect(res.body).toEqual({ items: [sampleGroup()], nextCursor: null });
   });
 
-  it("passes parsed, typed filters to the repository (limit defaults to 24)", async () => {
+  it("passes parsed, typed filters to the repository (limit defaults to 20)", async () => {
     const { app, calls } = appRecordingQuery();
     await request(app).get("/api/groups").query({ topic: "Math", country: "Egypt", query: "  calc  " });
-    expect(calls[0]).toEqual({ topic: "Math", country: "Egypt", query: "calc", limit: 24 });
+    expect(calls[0]).toEqual({ topic: "Math", country: "Egypt", query: "calc", limit: 20 });
   });
 
   it("coerces limit from text to a number", async () => {
