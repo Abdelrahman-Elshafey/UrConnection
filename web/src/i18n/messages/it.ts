@@ -81,7 +81,6 @@ export default {
       available_other: "{count} gruppi trovati",
       detecting: "Rilevamento posizione",
       locationTitle: "Vuoi vedere i gruppi vicino a te?",
-      locationHint: "Stimata dal tuo indirizzo IP tramite ipapi.co.",
       locationAccept: "Usa la mia posizione",
       locationDecline: "No, grazie",
       clearAll: "Cancella tutto",

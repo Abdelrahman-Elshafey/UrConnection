@@ -10,9 +10,6 @@ import { useT } from "../../../i18n/i18n";
  *
  * Motion: .animate-float-in (index.css) waits a moment, so the page settles first, then
  * fades the card in while it drifts down a few pixels. Slow and soft: it shouldn't jump out.
- *
- * The small line under the question says where the location comes from: detection sends the
- * visitor's IP address to ipapi.co, and people should know that before they agree.
  */
 export default function LocationPrompt({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
   const { t } = useT();
@@ -25,7 +22,6 @@ export default function LocationPrompt({ onAnswer }: { onAnswer: (yes: boolean) 
         <FiMapPin aria-hidden className="h-4 w-4 shrink-0 text-accent" />
         {t("groups.list.locationTitle")}
       </p>
-      <p className="mt-1 pl-6 text-xs text-gray-500 dark:text-gray-400">{t("groups.list.locationHint")}</p>
       <div className="mt-3 flex gap-2">
         <Button size="xs" className="flex-1 whitespace-nowrap" onClick={() => onAnswer(true)}>
           {t("groups.list.locationAccept")}

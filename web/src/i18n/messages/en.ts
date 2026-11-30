@@ -98,7 +98,6 @@ export const en = {
       detecting: "Detecting Location",
       // Asked before location detection (it sends the visitor's IP address to ipapi.co): LocationPrompt.
       locationTitle: "Show groups near you?",
-      locationHint: "Estimated from your IP address by ipapi.co.",
       locationAccept: "Use my location",
       locationDecline: "No thanks",
       clearAll: "Clear all",

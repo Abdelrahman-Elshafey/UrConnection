@@ -84,7 +84,6 @@ export default {
       available_other: "{count} Gruppen gefunden",
       detecting: "Standort wird ermittelt",
       locationTitle: "Gruppen in deiner Nähe anzeigen?",
-      locationHint: "Geschätzt anhand deiner IP-Adresse über ipapi.co.",
       locationAccept: "Standort verwenden",
       locationDecline: "Nein, danke",
       clearAll: "Alle zurücksetzen",
