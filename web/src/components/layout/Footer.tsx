@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useSignOut, useUser } from "../../features/auth/hooks/useUser";
 import { useT } from "../../i18n/i18n";
+import { Logo } from "../ui/Logo";
 import LanguageSelect from "./LanguageSelect";
 
 /*
@@ -24,8 +25,8 @@ export default function Footer() {
     // blurred; a hairline on top instead of a solid grey block.
     <footer className="w-full border-t border-black/5 bg-white/50 px-6 py-6 backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 md:flex-row md:justify-between">
-        <Link to="/" className="text-lg font-extrabold tracking-tighter text-gray-900 transition-opacity hover:opacity-70 dark:text-gray-100">
-          UrConnections
+        <Link to="/" className="transition-opacity hover:opacity-70">
+          <Logo className="h-8" />
         </Link>
 
         <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">

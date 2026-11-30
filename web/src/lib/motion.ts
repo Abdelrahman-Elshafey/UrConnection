@@ -11,7 +11,7 @@ export const scrollBehavior = (): ScrollBehavior => (prefersReducedMotion() ? "a
 
 // ---- Reveal on scroll ----------------------------------------------------------------------
 
-/** Pause between items that come into view together (one row of cards), and its cap. */
+/** Pause between the items of one row that come into view together, and its cap. */
 const STAGGER_MS = 80;
 const MAX_STAGGER = 4;
 
@@ -30,12 +30,23 @@ function getObserver(): IntersectionObserver | null {
         ? null
         : new IntersectionObserver(
             (entries) => {
-              let order = 0;
-              for (const entry of entries) {
-                if (!entry.isIntersecting) continue;
-                const element = entry.target as HTMLElement;
-                // Items arriving in the same batch (a row of cards) appear one after another.
-                element.style.animationDelay = `${Math.min(order++, MAX_STAGGER) * STAGGER_MS}ms`;
+              // The browser doesn't promise to report a batch in reading order, so the stagger
+              // used to start in the middle of a row now and then. Sort by position instead:
+              // top to bottom, then left to right; each row then plays left to right, and the
+              // rows of one batch start together (line by line).
+              const arriving = entries
+                .filter((entry) => entry.isIntersecting)
+                .map((entry) => ({ element: entry.target as HTMLElement, box: entry.boundingClientRect }))
+                .sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
+              let rowTop = Number.NaN;
+              let column = 0;
+              for (const { element, box } of arriving) {
+                // Same row = same top (give or take a pixel of rounding).
+                if (Math.abs(box.top - rowTop) > 2) {
+                  rowTop = box.top;
+                  column = 0;
+                }
+                element.style.animationDelay = `${Math.min(column++, MAX_STAGGER) * STAGGER_MS}ms`;
                 element.classList.replace("reveal-pending", "reveal-in");
                 observer?.unobserve(element); // once: scrolling back up doesn't replay it
               }

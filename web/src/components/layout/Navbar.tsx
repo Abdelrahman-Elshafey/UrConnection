@@ -5,6 +5,7 @@ import { useSignOut, useUser } from "../../features/auth/hooks/useUser";
 import { useT } from "../../i18n/i18n";
 import { Avatar } from "../ui/Avatar";
 import { ButtonLink } from "../ui/Button";
+import { Logo } from "../ui/Logo";
 import { withNext } from "../../lib/nextPath";
 import LanguageMenu from "./LanguageMenu";
 import MobileMenu from "./MobileMenu";
@@ -29,8 +30,8 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-50 [view-transition-name:site-nav] border-b border-gray-100 bg-white/80 backdrop-blur-md transition-colors duration-300 dark:border-raised-dark dark:bg-raised-dark/80">
       <div className="mx-auto flex h-(--nav-height) max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="mr-4 text-xl font-extrabold tracking-tighter text-ink transition-opacity hover:opacity-70 dark:text-ink-dark sm:text-3xl">
-          UrConnections
+        <Link to="/" className="mr-4 shrink-0 transition-opacity hover:opacity-70">
+          <Logo className="h-7 sm:h-10" />
         </Link>
 
         <div className="flex items-center gap-3 sm:gap-4">

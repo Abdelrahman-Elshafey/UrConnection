@@ -1,6 +1,5 @@
 import { isTopic, type Group } from "@urconnections/shared";
 import { useRef, useState } from "react";
-import { FiMapPin } from "react-icons/fi";
 import { Button } from "../../../components/ui/Button";
 import { PageSpinner } from "../../../components/ui/Spinner";
 import { useErrorText } from "../../../i18n/errors";
@@ -12,6 +11,7 @@ import { useGroups } from "../hooks/useGroups";
 import DeleteGroupDialog from "./DeleteGroupDialog";
 import FilterBar from "./FilterBar";
 import GroupCard from "./GroupCard";
+import LocationPrompt from "./LocationPrompt";
 
 /** The home page: search, filters, and the matching groups ("Load more" for the next page). */
 export default function GroupList() {
@@ -78,25 +78,9 @@ export default function GroupList() {
           </div>
         </div>
 
-        {/* Location detection sends the visitor's IP address to ipapi.co: ask first (useGroupFilters). */}
-        {askLocation && (
-          <section
-            className="animate-fade-in mx-2 mb-10 flex flex-col items-start gap-6 rounded-4xl border border-black/5 bg-white/60 p-6 shadow-lg shadow-black/5 dark:border-white/10 dark:bg-white/5 md:flex-row md:items-center md:justify-between md:p-8"
-          >
-            <p className="flex items-start gap-4 text-sm font-medium leading-relaxed text-gray-600 dark:text-gray-300 md:text-base">
-              <FiMapPin aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-              {t("groups.list.locationQuestion")}
-            </p>
-            <div className="flex shrink-0 flex-wrap gap-3">
-              <Button size="sm" onClick={() => answerLocation(true)}>
-                {t("groups.list.locationAccept")}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => answerLocation(false)}>
-                {t("groups.list.locationDecline")}
-              </Button>
-            </div>
-          </section>
-        )}
+        {/* Location detection sends the visitor's IP address to ipapi.co: ask first (useGroupFilters).
+            A small floating card at the top right (LocationPrompt), not a band in the page. */}
+        {askLocation && <LocationPrompt onAnswer={answerLocation} />}
 
         {listFailed ? (
           <div className="mx-auto w-full max-w-2xl rounded-[40px] border border-black/5 bg-white/60 p-10 text-center shadow-lg shadow-black/5 dark:border-white/10 dark:bg-white/5">

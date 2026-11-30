@@ -61,8 +61,9 @@ Build pages from the UI kit in `web/src/components/ui`; colors are the `@theme` 
 - Shadows are rare. In dark mode, show elevation with lighter borders or a subtle glow, not black shadows.
 
 ## 6. User experience
-- **Zero friction, with consent**: the home page asks once before detecting the visitor's country/city
-  (IP location via ipapi.co); with a yes, local groups show at once. Filters live in the URL, so results can be
+- **Zero friction, with consent**: the home page asks before detecting the visitor's country/city
+  (IP location via ipapi.co), in a small floating card that stays until answered; each person (a guest or an
+  account) is asked for themselves, and again after 6 hours. With a yes, local groups show at once. Filters live in the URL, so results can be
   shared and bookmarked.
 - **Plain, honest words**: "Newest groups", "20+ groups found", "All countries", "Create group"; no jargon
   ("premium", "network", "discovery parameters").

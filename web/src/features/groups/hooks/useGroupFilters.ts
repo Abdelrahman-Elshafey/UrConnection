@@ -1,9 +1,10 @@
 import { isPlatformKey, isTopic, type GroupFilters } from "@urconnections/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
-import { readLocationConsent, saveLocationConsent, type LocationConsent } from "../utils/locationConsent";
-import { readSavedSearch, saveSearch } from "../utils/savedSearch";
-import { forgetSavedLocation, useUserLocation } from "./useUserLocation";
+import { useUser } from "../../auth/hooks/useUser";
+import { locationOwner } from "../utils/locationStorage";
+import { clearSavedSearch, hasStaleSavedSearch, readSavedSearch, saveSearch } from "../utils/savedSearch";
+import { useLocationAnswer } from "./useLocationAnswer";
 
 /** What the filter bar shows. Empty string = "no filter"; topic "All" = no topic filter. */
 export interface HomeFilters {
@@ -16,28 +17,50 @@ export interface HomeFilters {
 
 export type FilterKey = keyof HomeFilters;
 
+/** `params` with the detected country (and city, if one was found) set. */
+function withLocation(params: URLSearchParams, country: string, city: string): URLSearchParams {
+  const next = new URLSearchParams(params);
+  next.set("country", country);
+  if (city) next.set("city", city);
+  else next.delete("city");
+  return next;
+}
+
 /**
  * Home page filters with the URL as the single source of truth (audit O1).
  *   /?topic=Math&country=Egypt  →  filters = { topic: "Math", country: "Egypt", ... }
  * Changing a filter changes the URL, so filtered pages can be bookmarked and shared,
  * and the browser's back button works.
  *
+ * Everything below belongs to one person, the "owner" (a guest or one account, see
+ * locationStorage.ts), for at most 6 h. First, once the session is known: if the tab's saved
+ * search is someone else's or too old, it is dropped together with the filters it left in the
+ * URL (they are usually the previous person's detected location: a guest who signed in and was
+ * sent back to "/?country=…", or the same tab 6 h later). Then that visit counts as a first one.
+ *
  * On a visit to "/" without filters, exactly one of these happens:
  *   1. a saved search exists for this tab → restore it (e.g. after clicking the logo)
  *   2. the user cleared the filters before (saved "") → stay on "all groups"
  *   3. first visit → pre-select the user's country/city once their location is known,
  *      but only with the visitor's consent: detecting sends their IP address to ipapi.co.
- *      Not asked yet → `askLocation` is true and the page shows the question (GroupList).
+ *      Not asked yet → the page waits for the answer to the question (LocationPrompt).
+ * The question and its answer live in useLocationAnswer; this hook decides what the answer
+ * does to the URL. A "yes" given after filtering adds the location to those filters.
  */
 export function useGroupFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.toString();
+  // The answer belongs to whoever uses the site right now: a guest or one account
+  // (locationStorage.ts). Until the session is known, we don't know whose answer to read.
+  const { data: user, isPending: sessionPending } = useUser();
+  const owner = sessionPending ? undefined : locationOwner(user?.id);
   // Case 3 below is the only one that uses the location, so only then is it looked up.
-  const needsLocation = searchParams.toString() === "" && readSavedSearch() === null;
-  const [consent, setConsent] = useState<LocationConsent | null>(readLocationConsent);
-  const { country: detectedCountry, city: detectedCity, isDetecting } = useUserLocation(needsLocation && consent === "yes");
-  /** The question is shown only when its answer would be used right now. */
-  const askLocation = needsLocation && consent === null;
+  const needsLocation = owner !== undefined && search === "" && readSavedSearch(owner) === null;
+  const { consent, askLocation, answerLocation, detectedCountry, detectedCity, isDetecting, pendingYes, clearPendingYes } =
+    useLocationAnswer(owner, needsLocation);
   const initialized = useRef(false);
+  /** True from asking the router to drop a stale URL until the URL really is empty. */
+  const droppingUrl = useRef(false);
 
   const filters: HomeFilters = {
     query: searchParams.get("query") ?? "",
@@ -65,7 +88,7 @@ export function useGroupFilters() {
    *                            so keep the user where they are.
    */
   const writeUrl = (next: URLSearchParams) => {
-    saveSearch(next.toString());
+    if (owner !== undefined) saveSearch(next.toString(), owner);
     setSearchParams(next, { replace: true, preventScrollReset: true });
   };
 
@@ -79,43 +102,65 @@ export function useGroupFilters() {
 
   const clearFilters = () => writeUrl(new URLSearchParams());
 
-  /** The visitor's answer to "show groups near you?". Remembered; "no" also drops a cached location. */
-  const answerLocation = (yes: boolean) => {
-    const answer: LocationConsent = yes ? "yes" : "no";
-    if (!yes) forgetSavedLocation();
-    saveLocationConsent(answer);
-    setConsent(answer);
-  };
+  // After a "yes" on this page: once the location is known, add it to the current filters
+  // (search, topic, ... stay). A country the visitor already picked wins over the detected one.
+  useEffect(() => {
+    if (!pendingYes || consent !== "yes" || isDetecting) return;
+    clearPendingYes();
+    if (!detectedCountry || searchParams.get("country")) return;
+    writeUrl(withLocation(searchParams, detectedCountry, detectedCity));
+    // searchParams/writeUrl change on every render; pendingYes makes this run once per answer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingYes, consent, isDetecting, detectedCountry, detectedCity]);
+
+  // Someone else uses the page now (signed in or out without leaving it): decide again for them.
+  // Declared before the effect below, so on a change it runs first.
+  useEffect(() => {
+    initialized.current = false;
+  }, [owner]);
 
   // Runs once per visit, as soon as there is enough information to decide (see the list above).
   useEffect(() => {
-    if (initialized.current) return;
+    if (owner === undefined || initialized.current) return; // session still loading, or decided
+    // setSearchParams is a navigation: until it lands, this effect can rerun (e.g. the session
+    // updates) and would see the stale filters as "arrived with filters" and keep them.
+    if (droppingUrl.current) {
+      if (search !== "") return;
+      droppingUrl.current = false;
+    }
 
-    if (searchParams.toString() !== "") {
+    if (hasStaleSavedSearch(owner)) {
+      // The previous person's (or a 6 h old) bookmark: drop it and the filters it left in the
+      // URL. Changing the URL reruns this effect, which then treats it as a first visit.
+      clearSavedSearch();
+      if (search !== "") {
+        droppingUrl.current = true;
+        setSearchParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
+        return;
+      }
+    }
+
+    if (search !== "") {
       // Arrived with filters (shared link, back button): they win; remember them.
       initialized.current = true;
-      saveSearch(searchParams.toString());
+      saveSearch(search, owner);
       return;
     }
 
-    const saved = readSavedSearch();
+    const saved = readSavedSearch(owner);
     if (saved !== null) {
       initialized.current = true;
       if (saved !== "") setSearchParams(new URLSearchParams(saved), { replace: true, preventScrollReset: true });
       return;
     }
 
-    if (consent === null) return; // the question is open: wait for the answer (it reruns this)
+    if (consent === undefined || consent === null) return; // session loading, or the question is open: wait (this reruns)
     if (isDetecting) return; // wait for the location, then this effect runs again
     initialized.current = true;
-    if (detectedCountry) {
-      const next = new URLSearchParams({ country: detectedCountry });
-      if (detectedCity) next.set("city", detectedCity);
-      writeUrl(next);
-    }
-    // searchParams/writeUrl change on every render; the ref makes this run its logic once.
+    if (detectedCountry) writeUrl(withLocation(new URLSearchParams(), detectedCountry, detectedCity));
+    // setSearchParams/writeUrl change on every render; the ref makes this run its logic once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consent, isDetecting, detectedCountry, detectedCity]);
+  }, [owner, search, consent, isDetecting, detectedCountry, detectedCity]);
 
   const hasActiveFilters = Object.keys(apiParams).length > 0;
 
