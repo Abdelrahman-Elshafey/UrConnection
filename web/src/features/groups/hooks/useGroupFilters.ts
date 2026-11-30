@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUser } from "../../auth/hooks/useUser";
-import { locationOwner, readLocationConsent, saveLocationConsent, type LocationConsent } from "../utils/locationConsent";
+import { forgetLocation, locationOwner, readLocationConsent, saveLocationConsent, type LocationConsent } from "../utils/locationConsent";
 import { clearSavedSearch, hasStaleSavedSearch, readSavedSearch, saveSearch } from "../utils/savedSearch";
 import { USER_LOCATION_QUERY_KEY, useUserLocation } from "./useUserLocation";
 
@@ -17,6 +17,15 @@ export interface HomeFilters {
 }
 
 export type FilterKey = keyof HomeFilters;
+
+/** `params` with the detected country (and city, if one was found) set. */
+function withLocation(params: URLSearchParams, country: string, city: string): URLSearchParams {
+  const next = new URLSearchParams(params);
+  next.set("country", country);
+  if (city) next.set("city", city);
+  else next.delete("city");
+  return next;
+}
 
 /**
  * Home page filters with the URL as the single source of truth (audit O1).
@@ -122,14 +131,17 @@ export function useGroupFilters() {
     if (!applyAnswer || consent !== "yes" || isDetecting) return;
     setApplyAnswer(false);
     if (!detectedCountry || searchParams.get("country")) return;
-    const next = new URLSearchParams(searchParams);
-    next.set("country", detectedCountry);
-    if (detectedCity) next.set("city", detectedCity);
-    else next.delete("city");
-    writeUrl(next);
+    writeUrl(withLocation(searchParams, detectedCountry, detectedCity));
     // searchParams/writeUrl change on every render; applyAnswer makes this run once per answer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyAnswer, consent, isDetecting, detectedCountry, detectedCity]);
+
+  // No valid answer for this person: whatever is stored is someone else's or expired. Delete it,
+  // with the location detected for it, instead of leaving it in the browser until they answer
+  // (e.g. a guest's location after a Google sign-in, which never runs switchUser).
+  useEffect(() => {
+    if (consent === null) forgetLocation();
+  }, [consent]);
 
   // Someone else uses the page now (signed in or out without leaving it): decide again for them.
   // Declared before the effect below, so on a change it runs first.
@@ -175,11 +187,7 @@ export function useGroupFilters() {
     if (consent === undefined || consent === null) return; // session loading, or the question is open: wait (this reruns)
     if (isDetecting) return; // wait for the location, then this effect runs again
     initialized.current = true;
-    if (detectedCountry) {
-      const next = new URLSearchParams({ country: detectedCountry });
-      if (detectedCity) next.set("city", detectedCity);
-      writeUrl(next);
-    }
+    if (detectedCountry) writeUrl(withLocation(new URLSearchParams(), detectedCountry, detectedCity));
     // setSearchParams/writeUrl change on every render; the ref makes this run its logic once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner, search, consent, isDetecting, detectedCountry, detectedCity]);

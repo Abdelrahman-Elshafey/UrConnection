@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { COUNTRY_LIST, isCountry } from "@urconnections/shared";
 import { LOCATION_MEMORY_MS, LOCATION_STORAGE_KEY } from "../utils/locationConsent";
 
-
 /** A detected location. Empty strings mean "unknown". */
 interface UserLocation {
   country: string;
@@ -113,6 +112,9 @@ async function fetchLocation(): Promise<UserLocation> {
   }
 }
 
+/** React Query key of the detected location; switchUser and a new answer remove it. */
+export const USER_LOCATION_QUERY_KEY = ["userLocation"] as const;
+
 /**
  * Detects the user's country and city on a visit, once they agreed (locationConsent.ts).
  * staleTime: the same 6 h as the stored answer, so a tab left open re-checks too.
@@ -120,8 +122,6 @@ async function fetchLocation(): Promise<UserLocation> {
  * `enabled`: only ask when the answer will be used. Each lookup sends the visitor's IP address
  * to a third party (ipapi.co, rate-limited), so a visit that already has filters skips it.
  */
-export const USER_LOCATION_QUERY_KEY = ["userLocation"] as const;
-
 export function useUserLocation(enabled: boolean): UserLocation & { isDetecting: boolean } {
   const { data, isLoading } = useQuery({
     queryKey: USER_LOCATION_QUERY_KEY,

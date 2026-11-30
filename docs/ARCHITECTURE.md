@@ -110,11 +110,12 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
   vite.config.ts            # react() + tailwindcss(); strictPort (dev + preview); dev proxy /api → http://localhost:3000, /media → Garage website :3902 (Host = <bucket>.web.garage.localhost)
   Dockerfile                # multi-stage: build (npm ci + vite build) → nginxinc/nginx-unprivileged:1.30-alpine on :8080 with docker/nginx/web.conf. Build context = repo root
   tsconfig.json / tsconfig.app.json / tsconfig.node.json   # Vite-template layout; strict TS from tsconfig.base.json; Vite's client types via "types": ["vite/client"]
-  public/favicon.svg        # tab icon: a blue rounded square with a white "U" (our own, not Vite's)
+  public/favicon.svg        # tab icon: a lightning bolt in the blue → violet brand gradient, no background (our own, not Vite's)
+  public/logo.svg · logo-dark.svg  # the logo: the bolt + "urconnections" (Inter as outlines, "ur" in the gradient); dark / light letters, picked by ui/Logo.tsx
   src/
     main.tsx                # initLocale(detectLocale()) first (no flash of English), then: self-hosted Inter (@fontsource-variable/inter) + StrictMode + QueryClientProvider + ToastProvider + <App/> + ReactQueryDevtools
     App.tsx                 # createBrowserRouter route tree; every page but home is `lazy` (own chunk); loaders requireAuth / redirectIfAuth / prefetchGroup; errorElement; hydrateFallbackElement; "*" → PageNotFound
-    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, ink #1d1d1f / ink-dark #f5f5f7 for text, canvas-dark #0b0b0c (dark page background), …), base layer, .hide-scrollbar, .animate-fade-in, .nav-progress, page-change fade (::view-transition-*), .reveal-pending/.reveal-in, .page-glow (soft blue/violet behind the glass cards and footer)
+    index.css               # Tailwind, @theme tokens (--font-sans = Inter Variable, colors accent, surface, ink #1d1d1f / ink-dark #f5f5f7 for text, canvas-dark #0b0b0c (dark page background), …), base layer, .hide-scrollbar, .animate-fade-in, .animate-float-in (soft delayed fade for LocationPrompt), .nav-progress, page-change fade (::view-transition-*), .reveal-pending/.reveal-in, .page-glow (soft blue/violet behind the glass cards and footer)
     i18n/                   # translations (own ~100-line layer, no library). See "Languages" in §4
       locales.ts            # LOCALES en/it/de/fr, LOCALE_NAMES, detectLocale() (saved choice → navigator.languages → en), saveLocale() (localStorage "locale")
       i18n.ts               # store (useSyncExternalStore) + useT() → { t, tn, locale } (tn = singular/plural); switchLocale() loads a language chunk, sets <html lang> and saves the choice (detected languages are never saved); initLocale() before the first render (waits at most 3 s for the language file, then starts in English and switches when it arrives); typed MessageKey ("nav.profile")
@@ -133,6 +134,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
       layout/LanguageMenu.tsx    # the navbar's switch from `sm` up: 🌐 + code pill opening our own panel of LOCALES (disclosure pattern: aria-expanded, ↑↓ Home End, Escape, click outside / Tab away closes)
       ui/                   # the UI kit (Stage 11). Pages build on these; no raw button/input styling in pages
         cx.ts               # cx(...classes): join truthy class names
+        Logo.tsx            # <picture>: public/logo.svg, or logo-dark.svg in dark mode; size by a height class (navbar, footer)
         buttonClass.ts      # buttonClass({ variant: primary|dark|outline|danger, size: xs|sm|md|lg|xl, block })
         Button.tsx          # Button (loading spinner, type="button" by default) + ButtonLink (router Link styled as a button)
         Spinner.tsx         # Spinner (sm|md|lg, accent|current) + PageSpinner (full page, optional label)
@@ -180,17 +182,18 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         api/groupsApi.ts              # all via our API: getGroups, getGroupById, getMyGroups, createGroup, updateGroup, deleteGroup
         api/queryKeys.ts              # groupKeys factory: all / lists / list(filters) / mine / detail
         hooks/useGroups.ts            # useInfiniteQuery over getGroups: pages + fetchNextPage, keepPreviousData
-        hooks/useGroupFilters.ts      # filters from/to the URL; saved search; one-time location preset, only after the visitor agreed (askLocation / answerLocation)
+        hooks/useGroupFilters.ts      # filters from/to the URL; saved search (per person, drops stale ones); location preset only after this person agreed (askLocation / answerLocation; a later "yes" adds the location to the current filters)
         hooks/useMyGroups.ts          # groupKeys.mine(): GET /api/users/me/groups (skipToken until signed in)
         hooks/useGroup.ts             # groupDetailQuery(id) (queryOptions, shared with the route loader) + useGroup (skipToken while there's no id)
         hooks/useCreateGroup.ts       # POST → storeSavedGroup
         hooks/useUpdateGroup.ts       # PATCH → storeSavedGroup
         hooks/groupCache.ts           # storeSavedGroup(queryClient, group): cache its detail + invalidate every group list
         hooks/useDeleteGroup.ts       # DELETE → remove detail, invalidate lists (errors shown by the caller)
-        hooks/useUserLocation.ts      # ['userLocation']: ipapi.co, localStorage cache with 7-day TTL, never throws; forgetSavedLocation()
-        utils/locationConsent.ts      # read/saveLocationConsent(owner): "yes" | "no" | null (not asked / expired / someone else's) in localStorage "locationConsent", kept 6 h; forgetLocation()
+        hooks/useUserLocation.ts      # USER_LOCATION_QUERY_KEY ['userLocation']: ipapi.co → a COUNTRY_LIST country + city, localStorage cache 6 h, never throws
+        utils/locationConsent.ts      # LOCATION_MEMORY_MS (6 h), locationOwner(userId) ("guest" or the id), read/saveLocationConsent(owner): "yes" | "no" | null (not asked / expired / someone else's) in localStorage "locationConsent"; forgetLocation() deletes the answer + cached location
         utils/savedSearch.ts          # read/saveSearch(owner), hasStaleSavedSearch(owner): last home search per tab and person, max 6 h ("" = user cleared filters)
-        components/GroupList.tsx      # home page: FilterBar + server-filtered grid + Load more; error box only when nothing loaded; owns the DeleteGroupDialog
+        components/GroupList.tsx      # home page: FilterBar + server-filtered grid + Load more; error box only when nothing loaded; owns the DeleteGroupDialog; shows LocationPrompt
+        components/LocationPrompt.tsx # "Show groups near you?" + Use my location / No thanks: a glass card floating top right under the navbar, a slim bar at the bottom on phones; .animate-float-in
         components/FilterBar.tsx      # hero (transparent, compact) + <search> form (round icon button that widens to show "Search" on hover/focus/typing; no browser ✕) + three GlassSelect filters (equal widths, no arrows) + topic pills (aria-pressed; one swipeable row on phones); the bar scrolls with the page (not sticky); props: filters, onChange, onSearch
         components/GroupCard.tsx      # glass card; the whole card opens the group (the title is the real link), one blue "Connect now" with the platform icon, location; hover = light-grey fill + 4px lift; reveals on scroll; owner sees Edit + Delete (44px targets, onDelete prop, no mutation per card)
         components/GroupDetail.tsx    # /groups/:groupId; owner sees Edit Group / Delete Group; 404 → Not Found, other errors → RouteError
@@ -260,7 +263,7 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 | `['groups','list',filters]` (`groupKeys.list(filters)`) | `useGroups` (infinite) | pages from `GET /api/groups` | create/edit/delete (`groupKeys.all`) |
 | `['groups','mine']` (`groupKeys.mine()`) | `useMyGroups` | `GET /api/users/me/groups` | create/edit/delete (`groupKeys.all`); removed by `switchUser` |
 | `['groups','detail',id]` (`groupKeys.detail`) | `useGroup` | `GET /api/groups/:id` | set by create/edit; removed on its own delete |
-| `['userLocation']` | `useUserLocation` | ipapi.co (localStorage-cached, 7-day TTL) | never (staleTime ∞) |
+| `['userLocation']` (`USER_LOCATION_QUERY_KEY`) | `useUserLocation` | ipapi.co (localStorage-cached 6 h) | `staleTime` 6 h; removed by `switchUser` and by every new answer |
 
 `QueryClient` (`web/src/lib/queryClient.ts`) defaults: `staleTime: 60_000`, `refetchOnWindowFocus: false`, up to 3 retries for network errors and 5xx, none for 4xx.
 
@@ -289,9 +292,14 @@ Rules: **never edit a migration that has run**; add `0002_...` and register it i
 
 ### Home page filter flow (`GroupList` → `useGroupFilters` + `useGroups`)
 - **The URL is the only source of truth:** `?query&topic&country&city&platform`. `useGroupFilters` reads it into `filters` (for the UI) and `apiParams` (unknown values dropped), and `setFilter` / `clearFilters` write it (`replace: true` + `preventScrollReset: true`, so a filter change keeps the scroll position; changing country clears city).
-- Every URL change is also saved as the tab's **saved search** (`utils/savedSearch.ts`, sessionStorage, tagged with its owner and when that person's visit began). On a visit to `/` without params: a saved search is restored; a saved `""` (user cleared) stays empty; otherwise the detected location is applied once, **only with consent**: detection sends the IP to ipapi.co, so the page first asks "Show groups near you?" (`askLocation`), in a small glass card floating at the top right under the navbar (a slim bar at the bottom on phones; `components/LocationPrompt.tsx`, `.animate-float-in`). It stays until this person answers, also while they search or filter; a "yes" given then adds the detected country/city to the current filters (a country picked by hand wins). Yes → detect and preset; no → the cached location deleted. The answer and the detected location are kept 6 h (`LOCATION_MEMORY_MS` in `utils/locationConsent.ts`); after that both are deleted and the question comes back on the next visit. The answer belongs to one person (`owner`: "guest" or the user id): `switchUser` deletes both on sign-in/out, and an answer saved by another owner is ignored (covers Google sign-in, a full page reload). Nothing is sent before a yes.
+- Every URL change is also saved as the tab's **saved search** (`utils/savedSearch.ts`, sessionStorage). On a visit to `/` without params: a saved search is restored; a saved `""` (user cleared) stays empty; otherwise the detected location is applied once, **only with consent**.
+- **Location, step by step** (detection sends the visitor's IP to ipapi.co, so nothing is sent before a yes):
+  - *The question*: "Show groups near you?" (`askLocation`) in `components/LocationPrompt.tsx`: a small glass card at the top right under the navbar, a slim bar at the bottom on phones, fading in softly (`.animate-float-in`). It stays until this person answers, also while they search or filter.
+  - *The answers*: yes → detect (`useUserLocation`) and set country/city: on a clean first visit as the preset, after filtering added to the current filters (a country picked by hand wins). No → nothing is sent. Either way the answer is saved (`utils/locationConsent.ts`).
+  - *Per person*: a guest and each account are different people, even in the same browser. The answer, the cached location and the saved search all record their `owner` ("guest" or the user id) and are only used for that owner. `switchUser` deletes the answer and cached location on sign-in/out; an answer for another owner is ignored and deleted (Google sign-in is a full reload and skips `switchUser`).
+  - *For 6 hours* (`LOCATION_MEMORY_MS`): the answer and the cached location expire after 6 h, and the saved search 6 h after that person's visit began. Then the question comes back.
+  - *Stale saved search*: a saved search that belongs to someone else or is older than 6 h is **stale**: `useGroupFilters` drops it *and* the filters it left in the URL, then asks again. That is how a guest's detected location doesn't follow them into their account (sign-in returns to `/?country=…`), also after Google sign-in (full reload), and how the same tab is asked again after 6 h. `switchUser` deliberately doesn't delete the saved search: its owner is what marks those URL filters as the previous person's. A fresh tab has no saved search, so a shared link keeps its filters.
 - `useGroups(apiParams)` = `useInfiniteQuery` keyed by the filters. The server filters and paginates; **Load more** calls `fetchNextPage`. `keepPreviousData` keeps old results visible while new filters load.
-- A saved search that belongs to someone else or is older than 6 h is **stale**: `useGroupFilters` drops it *and* the filters it left in the URL, then asks again. That is how a guest's detected location doesn't follow them into their account (sign-in returns to `/?country=…`), also after Google sign-in (full reload), and how the same tab is asked again after 6 h. `switchUser` deliberately doesn't delete the saved search: its owner is what marks those URL filters as the previous person's. A fresh tab has no saved search, so a shared link keeps its filters.
 - **Ownership (Stage 7):** every group has exactly one owner (`groups.user_id`, NOT NULL, FK to users). Create/edit/delete go through the API, which takes the owner from the session and checks it inside the SQL. The UI only *shows* Edit/Delete to the owner.
 
 ## 4. UI conventions (Stage 11)
