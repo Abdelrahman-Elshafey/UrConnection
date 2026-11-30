@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "../../../test/memoryStorage";
-import { forgetLocation, LOCATION_MEMORY_MS, LOCATION_STORAGE_KEY, locationOwner, readLocationConsent, saveLocationConsent } from "./locationConsent";
+import {
+  cacheLocation,
+  forgetLocation,
+  LOCATION_MEMORY_MS,
+  locationOwner,
+  readCachedLocation,
+  readLocationConsent,
+  saveLocationConsent,
+} from "./locationStorage";
+
+const CAIRO = { country: "Egypt", city: "Cairo" };
 
 const ALICE = "01a22852-a6f9-742e-8a46-e4ee7ab023bb";
 
@@ -66,19 +76,41 @@ describe("location answer", () => {
   });
 });
 
-describe("detected location cleanup", () => {
+describe("detected location", () => {
+  it("is read back while fresh, for 6 hours", () => {
+    expect(readCachedLocation()).toBeNull();
+    cacheLocation(CAIRO);
+    expect(readCachedLocation()).toEqual(CAIRO);
+    vi.advanceTimersByTime(LOCATION_MEMORY_MS);
+    expect(readCachedLocation()).toBeNull();
+  });
+
+  it("keeps an empty city (country found, city not in our list)", () => {
+    cacheLocation({ country: "Egypt", city: "" });
+    expect(readCachedLocation()).toEqual({ country: "Egypt", city: "" });
+  });
+
+  it("treats older formats and broken data as nothing cached", () => {
+    localStorage.setItem("ur_connections_user_location", JSON.stringify({ country: "Egypt", city: "Cairo" })); // no savedAt
+    expect(readCachedLocation()).toBeNull();
+    localStorage.setItem("ur_connections_user_location", JSON.stringify({ country: 1, city: "Cairo", savedAt: Date.now() }));
+    expect(readCachedLocation()).toBeNull();
+    localStorage.setItem("ur_connections_user_location", "[1,2]");
+    expect(readCachedLocation()).toBeNull();
+  });
+
   it("a new answer deletes the location detected before it", () => {
-    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify({ country: "Egypt", city: "Cairo", savedAt: Date.now() }));
+    cacheLocation(CAIRO);
     saveLocationConsent("yes", ALICE);
-    expect(localStorage.getItem(LOCATION_STORAGE_KEY)).toBeNull();
+    expect(readCachedLocation()).toBeNull();
   });
 
   it("forgetLocation deletes the answer and the detected location", () => {
     saveLocationConsent("yes", "guest");
-    localStorage.setItem(LOCATION_STORAGE_KEY, "{}");
+    cacheLocation(CAIRO);
     forgetLocation();
     expect(readLocationConsent("guest")).toBeNull();
-    expect(localStorage.getItem(LOCATION_STORAGE_KEY)).toBeNull();
+    expect(readCachedLocation()).toBeNull();
   });
 });
 
@@ -89,7 +121,9 @@ describe("when the browser blocks storage", () => {
 
   it("nothing throws, and the question simply comes back", () => {
     expect(() => saveLocationConsent("yes", "guest")).not.toThrow();
+    expect(() => cacheLocation(CAIRO)).not.toThrow();
     expect(() => forgetLocation()).not.toThrow();
     expect(readLocationConsent("guest")).toBeNull();
+    expect(readCachedLocation()).toBeNull();
   });
 });

@@ -3,8 +3,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient }
 import { useNavigate } from "react-router";
 import { getMe, logout } from "../../../services/auth.service";
 import { groupKeys } from "../../groups/api/queryKeys";
-import { USER_LOCATION_QUERY_KEY } from "../../groups/hooks/useUserLocation";
-import { forgetLocation } from "../../groups/utils/locationConsent";
+import { forgetLocationData } from "../../groups/hooks/useUserLocation";
 
 export const SESSION_QUERY_KEY = ["session"] as const;
 
@@ -39,8 +38,7 @@ export function useSetUser() {
 export function switchUser(queryClient: QueryClient, user: User | null): void {
   queryClient.setQueryData(SESSION_QUERY_KEY, user);
   queryClient.removeQueries({ queryKey: groupKeys.mine() });
-  forgetLocation();
-  queryClient.removeQueries({ queryKey: USER_LOCATION_QUERY_KEY });
+  forgetLocationData(queryClient);
 }
 
 /** Sign out, forget user-specific cached data, go home (audit D9: one shared handler). */

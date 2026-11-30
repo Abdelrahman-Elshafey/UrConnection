@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "../../../test/memoryStorage";
-import { LOCATION_MEMORY_MS } from "./locationConsent";
+import { LOCATION_MEMORY_MS } from "./locationStorage";
 import { clearSavedSearch, hasStaleSavedSearch, readSavedSearch, saveSearch } from "./savedSearch";
 
 const ALICE = "01a22852-a6f9-742e-8a46-e4ee7ab023bb";
@@ -81,5 +81,7 @@ describe("saved search", () => {
     expect(() => saveSearch("topic=Math", "guest")).not.toThrow();
     expect(() => clearSavedSearch()).not.toThrow();
     expect(readSavedSearch("guest")).toBeNull();
+    // Blocked storage is "nothing saved", not "someone else's": no URL filters get dropped.
+    expect(hasStaleSavedSearch("guest")).toBe(false);
   });
 });

@@ -1,12 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { COUNTRY_LIST, isCountry } from "@urconnections/shared";
-import { LOCATION_MEMORY_MS, LOCATION_STORAGE_KEY } from "../utils/locationConsent";
-
-/** A detected location. Empty strings mean "unknown". */
-interface UserLocation {
-  country: string;
-  city: string;
-}
+import { cacheLocation, forgetLocation, LOCATION_MEMORY_MS, readCachedLocation, type DetectedLocation } from "../utils/locationStorage";
 
 /** The two fields we read from https://ipapi.co/json/ (the response has many more). */
 interface IpApiResponse {
@@ -67,30 +61,17 @@ async function findMatchingCity(country: string, apiCity: string | undefined): P
   return cities.find((c) => c.toLowerCase() === lowerApi) ?? "";
 }
 
-const EMPTY_LOCATION: UserLocation = { country: "", city: "" };
+const EMPTY_LOCATION: DetectedLocation = { country: "", city: "" };
 
 /**
- * 1. Returns the localStorage result if it is younger than LOCATION_MEMORY_MS.
- * 2. Otherwise calls the IP-based geolocation API.
- * 3. Caches the result in localStorage for future visits.
+ * 1. Returns the cached location (locationStorage.ts) if there is a fresh one.
+ * 2. Otherwise calls the IP-based geolocation API and caches the result.
  * Never throws: on any failure it returns an empty location.
  */
-async function fetchLocation(): Promise<UserLocation> {
-  // 1. localStorage cache (entries without savedAt are pre-TTL → treated as expired)
-  try {
-    const cached = localStorage.getItem(LOCATION_STORAGE_KEY);
-    if (cached) {
-      // Data from storage is untrusted: every field may be missing.
-      const { country, city, savedAt } = JSON.parse(cached) as Partial<UserLocation & { savedAt: number }>;
-      if (country !== undefined && city !== undefined && savedAt !== undefined && Date.now() - savedAt < LOCATION_MEMORY_MS) {
-        return { country, city };
-      }
-    }
-  } catch {
-    // Ignore parse errors and proceed to the API call
-  }
+async function fetchLocation(): Promise<DetectedLocation> {
+  const cached = readCachedLocation();
+  if (cached) return cached;
 
-  // 2. IP geolocation API
   try {
     const response = await fetch("https://ipapi.co/json/", {
       signal: AbortSignal.timeout(5000), // 5s timeout
@@ -98,13 +79,9 @@ async function fetchLocation(): Promise<UserLocation> {
     if (!response.ok) throw new Error("API request failed");
 
     const data = (await response.json()) as IpApiResponse;
-
     const country = findMatchingCountry(data.country_name);
-    const result: UserLocation = { country, city: await findMatchingCity(country, data.city) };
-
-    // 3. Cache for future visits
-    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify({ ...result, savedAt: Date.now() }));
-
+    const result: DetectedLocation = { country, city: await findMatchingCity(country, data.city) };
+    cacheLocation(result);
     return result;
   } catch {
     // Silently fail: filters just stay empty
@@ -116,13 +93,24 @@ async function fetchLocation(): Promise<UserLocation> {
 export const USER_LOCATION_QUERY_KEY = ["userLocation"] as const;
 
 /**
+ * Forget everything about the current person's location: the stored answer, the cached
+ * location and the one React Query holds in memory. For switchUser (sign-in, sign-out, ...):
+ * the next person is asked again. One function, so auth doesn't need to know where the
+ * location data lives.
+ */
+export function forgetLocationData(queryClient: QueryClient): void {
+  forgetLocation();
+  queryClient.removeQueries({ queryKey: USER_LOCATION_QUERY_KEY });
+}
+
+/**
  * Detects the user's country and city on a visit, once they agreed (locationConsent.ts).
  * staleTime: the same 6 h as the stored answer, so a tab left open re-checks too.
  *
  * `enabled`: only ask when the answer will be used. Each lookup sends the visitor's IP address
  * to a third party (ipapi.co, rate-limited), so a visit that already has filters skips it.
  */
-export function useUserLocation(enabled: boolean): UserLocation & { isDetecting: boolean } {
+export function useUserLocation(enabled: boolean): DetectedLocation & { isDetecting: boolean } {
   const { data, isLoading } = useQuery({
     queryKey: USER_LOCATION_QUERY_KEY,
     queryFn: fetchLocation,

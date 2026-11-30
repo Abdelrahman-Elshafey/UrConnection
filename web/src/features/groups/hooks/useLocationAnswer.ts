@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { forgetLocation, readLocationConsent, saveLocationConsent, type LocationConsent } from "../utils/locationConsent";
-import { USER_LOCATION_QUERY_KEY, useUserLocation } from "./useUserLocation";
+import { readLocationConsent, saveLocationConsent, type LocationConsent } from "../utils/locationStorage";
+import { forgetLocationData, USER_LOCATION_QUERY_KEY, useUserLocation } from "./useUserLocation";
 
 /**
  * The location question for one person ("Show groups near you?", LocationPrompt): their
@@ -9,7 +9,8 @@ import { USER_LOCATION_QUERY_KEY, useUserLocation } from "./useUserLocation";
  * What to *do* with the location (put it in the URL) stays in useGroupFilters, which owns
  * the URL; this hook only knows about the answer and the detection.
  *
- * `owner`: who uses the site right now ("guest" or a user id, locationOwner), or undefined
+ * `owner`: who uses the site right now ("guest" or a user id, locationOwner in
+ *   locationStorage.ts), or undefined
  *   while the session is still loading (then nothing is known yet).
  * `wantsLocation`: useGroupFilters would use a detected location right now (a first visit
  *   without filters). Detection runs only then, or after a "yes" given on this page: each
@@ -31,8 +32,8 @@ export function useLocationAnswer(owner: string | undefined, wantsLocation: bool
   // with the location detected for it, instead of leaving it in the browser until they answer
   // (e.g. a guest's location after a Google sign-in, which never runs switchUser).
   useEffect(() => {
-    if (consent === null) forgetLocation();
-  }, [consent]);
+    if (consent === null) forgetLocationData(queryClient);
+  }, [consent, queryClient]);
 
   /** The visitor's answer, remembered for this person for 6 h. */
   const answerLocation = (yes: boolean) => {

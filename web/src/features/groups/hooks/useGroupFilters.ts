@@ -2,7 +2,7 @@ import { isPlatformKey, isTopic, type GroupFilters } from "@urconnections/shared
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 import { useUser } from "../../auth/hooks/useUser";
-import { locationOwner } from "../utils/locationConsent";
+import { locationOwner } from "../utils/locationStorage";
 import { clearSavedSearch, hasStaleSavedSearch, readSavedSearch, saveSearch } from "../utils/savedSearch";
 import { useLocationAnswer } from "./useLocationAnswer";
 
@@ -33,7 +33,7 @@ function withLocation(params: URLSearchParams, country: string, city: string): U
  * and the browser's back button works.
  *
  * Everything below belongs to one person, the "owner" (a guest or one account, see
- * locationConsent.ts), for at most 6 h. First, once the session is known: if the tab's saved
+ * locationStorage.ts), for at most 6 h. First, once the session is known: if the tab's saved
  * search is someone else's or too old, it is dropped together with the filters it left in the
  * URL (they are usually the previous person's detected location: a guest who signed in and was
  * sent back to "/?country=…", or the same tab 6 h later). Then that visit counts as a first one.
@@ -51,7 +51,7 @@ export function useGroupFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.toString();
   // The answer belongs to whoever uses the site right now: a guest or one account
-  // (locationConsent.ts). Until the session is known, we don't know whose answer to read.
+  // (locationStorage.ts). Until the session is known, we don't know whose answer to read.
   const { data: user, isPending: sessionPending } = useUser();
   const owner = sessionPending ? undefined : locationOwner(user?.id);
   // Case 3 below is the only one that uses the location, so only then is it looked up.
