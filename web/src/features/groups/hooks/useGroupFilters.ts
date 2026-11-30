@@ -1,11 +1,10 @@
 import { isPlatformKey, isTopic, type GroupFilters } from "@urconnections/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
-import { useQueryClient } from "@tanstack/react-query";
 import { useUser } from "../../auth/hooks/useUser";
-import { forgetLocation, locationOwner, readLocationConsent, saveLocationConsent, type LocationConsent } from "../utils/locationConsent";
+import { locationOwner } from "../utils/locationConsent";
 import { clearSavedSearch, hasStaleSavedSearch, readSavedSearch, saveSearch } from "../utils/savedSearch";
-import { USER_LOCATION_QUERY_KEY, useUserLocation } from "./useUserLocation";
+import { useLocationAnswer } from "./useLocationAnswer";
 
 /** What the filter bar shows. Empty string = "no filter"; topic "All" = no topic filter. */
 export interface HomeFilters {
@@ -45,32 +44,20 @@ function withLocation(params: URLSearchParams, country: string, city: string): U
  *   3. first visit → pre-select the user's country/city once their location is known,
  *      but only with the visitor's consent: detecting sends their IP address to ipapi.co.
  *      Not asked yet → the page waits for the answer to the question (LocationPrompt).
- * The question itself (`askLocation`) shows whenever this person hasn't answered yet, also
- * after they start filtering; a "yes" given then adds the location to their filters.
+ * The question and its answer live in useLocationAnswer; this hook decides what the answer
+ * does to the URL. A "yes" given after filtering adds the location to those filters.
  */
 export function useGroupFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.toString();
-  const queryClient = useQueryClient();
   // The answer belongs to whoever uses the site right now: a guest or one account
   // (locationConsent.ts). Until the session is known, we don't know whose answer to read.
   const { data: user, isPending: sessionPending } = useUser();
   const owner = sessionPending ? undefined : locationOwner(user?.id);
   // Case 3 below is the only one that uses the location, so only then is it looked up.
   const needsLocation = owner !== undefined && search === "" && readSavedSearch(owner) === null;
-  // Read on every render (a tiny localStorage read), so a sign-out or sign-in on this page
-  // is picked up at once. `answered` only triggers the re-render after an answer.
-  const [, setAnswered] = useState(0);
-  /** undefined = don't know yet (session loading), null = not asked (or expired). */
-  const consent: LocationConsent | null | undefined = owner === undefined ? undefined : readLocationConsent(owner);
-  /** A "yes" given on this page: add the location to the filters once it is detected. */
-  const [applyAnswer, setApplyAnswer] = useState(false);
-  const { country: detectedCountry, city: detectedCity, isDetecting } = useUserLocation((needsLocation || applyAnswer) && consent === "yes");
-  /**
-   * The question stays until this person answers it, whatever they do meanwhile (search,
-   * filters): hiding it on the first click would leave them no way to answer later.
-   */
-  const askLocation = consent === null;
+  const { consent, askLocation, answerLocation, detectedCountry, detectedCity, isDetecting, pendingYes, clearPendingYes } =
+    useLocationAnswer(owner, needsLocation);
   const initialized = useRef(false);
   /** True from asking the router to drop a stale URL until the URL really is empty. */
   const droppingUrl = useRef(false);
@@ -115,33 +102,16 @@ export function useGroupFilters() {
 
   const clearFilters = () => writeUrl(new URLSearchParams());
 
-  /** The visitor's answer to "show groups near you?", remembered for this person for 6 h. */
-  const answerLocation = (yes: boolean) => {
-    if (owner === undefined) return;
-    // A new answer starts from scratch: no location detected for someone else (or earlier).
-    queryClient.removeQueries({ queryKey: USER_LOCATION_QUERY_KEY });
-    saveLocationConsent(yes ? "yes" : "no", owner);
-    setAnswered((n) => n + 1);
-    if (yes) setApplyAnswer(true);
-  };
-
   // After a "yes" on this page: once the location is known, add it to the current filters
   // (search, topic, ... stay). A country the visitor already picked wins over the detected one.
   useEffect(() => {
-    if (!applyAnswer || consent !== "yes" || isDetecting) return;
-    setApplyAnswer(false);
+    if (!pendingYes || consent !== "yes" || isDetecting) return;
+    clearPendingYes();
     if (!detectedCountry || searchParams.get("country")) return;
     writeUrl(withLocation(searchParams, detectedCountry, detectedCity));
-    // searchParams/writeUrl change on every render; applyAnswer makes this run once per answer.
+    // searchParams/writeUrl change on every render; pendingYes makes this run once per answer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyAnswer, consent, isDetecting, detectedCountry, detectedCity]);
-
-  // No valid answer for this person: whatever is stored is someone else's or expired. Delete it,
-  // with the location detected for it, instead of leaving it in the browser until they answer
-  // (e.g. a guest's location after a Google sign-in, which never runs switchUser).
-  useEffect(() => {
-    if (consent === null) forgetLocation();
-  }, [consent]);
+  }, [pendingYes, consent, isDetecting, detectedCountry, detectedCity]);
 
   // Someone else uses the page now (signed in or out without leaving it): decide again for them.
   // Declared before the effect below, so on a change it runs first.
