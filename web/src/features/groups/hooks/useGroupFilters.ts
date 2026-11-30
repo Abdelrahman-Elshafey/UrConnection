@@ -35,7 +35,9 @@ export type FilterKey = keyof HomeFilters;
  *   2. the user cleared the filters before (saved "") → stay on "all groups"
  *   3. first visit → pre-select the user's country/city once their location is known,
  *      but only with the visitor's consent: detecting sends their IP address to ipapi.co.
- *      Not asked yet → `askLocation` is true and the page shows the question (GroupList).
+ *      Not asked yet → the page waits for the answer to the question (LocationPrompt).
+ * The question itself (`askLocation`) shows whenever this person hasn't answered yet, also
+ * after they start filtering; a "yes" given then adds the location to their filters.
  */
 export function useGroupFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -52,9 +54,14 @@ export function useGroupFilters() {
   const [, setAnswered] = useState(0);
   /** undefined = don't know yet (session loading), null = not asked (or expired). */
   const consent: LocationConsent | null | undefined = owner === undefined ? undefined : readLocationConsent(owner);
-  const { country: detectedCountry, city: detectedCity, isDetecting } = useUserLocation(needsLocation && consent === "yes");
-  /** The question is shown only when its answer would be used right now. */
-  const askLocation = needsLocation && consent === null;
+  /** A "yes" given on this page: add the location to the filters once it is detected. */
+  const [applyAnswer, setApplyAnswer] = useState(false);
+  const { country: detectedCountry, city: detectedCity, isDetecting } = useUserLocation((needsLocation || applyAnswer) && consent === "yes");
+  /**
+   * The question stays until this person answers it, whatever they do meanwhile (search,
+   * filters): hiding it on the first click would leave them no way to answer later.
+   */
+  const askLocation = consent === null;
   const initialized = useRef(false);
   /** True from asking the router to drop a stale URL until the URL really is empty. */
   const droppingUrl = useRef(false);
@@ -106,7 +113,23 @@ export function useGroupFilters() {
     queryClient.removeQueries({ queryKey: USER_LOCATION_QUERY_KEY });
     saveLocationConsent(yes ? "yes" : "no", owner);
     setAnswered((n) => n + 1);
+    if (yes) setApplyAnswer(true);
   };
+
+  // After a "yes" on this page: once the location is known, add it to the current filters
+  // (search, topic, ... stay). A country the visitor already picked wins over the detected one.
+  useEffect(() => {
+    if (!applyAnswer || consent !== "yes" || isDetecting) return;
+    setApplyAnswer(false);
+    if (!detectedCountry || searchParams.get("country")) return;
+    const next = new URLSearchParams(searchParams);
+    next.set("country", detectedCountry);
+    if (detectedCity) next.set("city", detectedCity);
+    else next.delete("city");
+    writeUrl(next);
+    // searchParams/writeUrl change on every render; applyAnswer makes this run once per answer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applyAnswer, consent, isDetecting, detectedCountry, detectedCity]);
 
   // Someone else uses the page now (signed in or out without leaving it): decide again for them.
   // Declared before the effect below, so on a change it runs first.
