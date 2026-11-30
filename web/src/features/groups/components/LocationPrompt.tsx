@@ -18,7 +18,7 @@ export default function LocationPrompt({ onAnswer }: { onAnswer: (yes: boolean) 
       aria-labelledby="location-prompt-title"
       className={`animate-float-in fixed right-4 top-[calc(var(--nav-height)+0.75rem)] z-40 w-80 max-w-[calc(100vw-2rem)] rounded-3xl p-4 backdrop-blur-xl sm:right-6 ${glassPanel}`}
     >
-      <p id="location-prompt-title" className="flex items-center gap-2 text-sm font-semibold text-ink dark:text-ink-dark">
+      <p id="location-prompt-title" className="flex items-center justify-center gap-2 text-sm font-semibold text-ink dark:text-ink-dark">
         <FiMapPin aria-hidden className="h-4 w-4 shrink-0 text-accent" />
         {t("groups.list.locationTitle")}
       </p>
