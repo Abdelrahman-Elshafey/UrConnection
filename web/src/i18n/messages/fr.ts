@@ -84,7 +84,7 @@ export default {
       available_one: "{count} groupe trouvé",
       available_other: "{count} groupes trouvés",
       detecting: "Détection de la position",
-      locationQuestion: "Afficher les groupes près de chez vous\u00a0? Nous estimerions votre pays et votre ville à partir de votre adresse IP, via le service ipapi.co.",
+      locationTitle: "Afficher les groupes près de chez vous ?",
       locationAccept: "Utiliser ma position",
       locationDecline: "Non merci",
       clearAll: "Tout effacer",

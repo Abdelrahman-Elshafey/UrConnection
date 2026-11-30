@@ -80,7 +80,7 @@ export default {
       available_one: "{count} gruppo trovato",
       available_other: "{count} gruppi trovati",
       detecting: "Rilevamento posizione",
-      locationQuestion: "Vuoi vedere i gruppi vicino a te? Stimeremmo paese e città dal tuo indirizzo IP, tramite il servizio ipapi.co.",
+      locationTitle: "Vuoi vedere i gruppi vicino a te?",
       locationAccept: "Usa la mia posizione",
       locationDecline: "No, grazie",
       clearAll: "Cancella tutto",
