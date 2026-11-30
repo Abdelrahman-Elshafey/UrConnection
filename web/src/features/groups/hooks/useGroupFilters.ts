@@ -33,7 +33,13 @@ export function useGroupFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   // Case 3 below is the only one that uses the location, so only then is it looked up.
   const needsLocation = searchParams.toString() === "" && readSavedSearch() === null;
-  const [consent, setConsent] = useState<LocationConsent | null>(readLocationConsent);
+  // No answer, or it expired (6 h, see locationConsent.ts): the old detected location goes too,
+  // so a new "yes" detects afresh.
+  const [consent, setConsent] = useState<LocationConsent | null>(() => {
+    const answer = readLocationConsent();
+    if (answer === null) forgetSavedLocation();
+    return answer;
+  });
   const { country: detectedCountry, city: detectedCity, isDetecting } = useUserLocation(needsLocation && consent === "yes");
   /** The question is shown only when its answer would be used right now. */
   const askLocation = needsLocation && consent === null;
@@ -79,7 +85,7 @@ export function useGroupFilters() {
 
   const clearFilters = () => writeUrl(new URLSearchParams());
 
-  /** The visitor's answer to "show groups near you?". Remembered; "no" also drops a cached location. */
+  /** The visitor's answer to "show groups near you?". Remembered for 6 h; "no" also drops a cached location. */
   const answerLocation = (yes: boolean) => {
     const answer: LocationConsent = yes ? "yes" : "no";
     if (!yes) forgetSavedLocation();
