@@ -96,8 +96,9 @@ export const en = {
       available_one: "{count} group found",
       available_other: "{count} groups found",
       detecting: "Detecting Location",
-      // Asked once before location detection (it sends the visitor's IP address to ipapi.co).
-      locationQuestion: "Show groups near you? We would estimate your country and city from your IP address, using the service ipapi.co.",
+      // Asked before location detection (it sends the visitor's IP address to ipapi.co): LocationPrompt.
+      locationTitle: "Show groups near you?",
+      locationHint: "Estimated from your IP address by ipapi.co.",
       locationAccept: "Use my location",
       locationDecline: "No thanks",
       clearAll: "Clear all",

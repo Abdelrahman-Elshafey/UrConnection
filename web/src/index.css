@@ -94,6 +94,24 @@
   animation: fade-in 0.4s ease-out both;
 }
 
+/* Floating cards that appear on their own (LocationPrompt): a pause so the page settles
+   first, then a slow fade while the card drifts down 8px and grows from 98%. Long and
+   eased out, so it arrives softly instead of popping up. */
+@keyframes float-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+.animate-float-in {
+  animation: float-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-in { animation: none; }
+}
+
 /* Page-loading bar (RootLayout). transform + opacity only: the browser can animate those
    without recalculating layout (audit P6). The 150ms delay hides it on quick navigations. */
 @keyframes nav-progress {
