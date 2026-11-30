@@ -1,9 +1,11 @@
 import { isPlatformKey, isTopic, type GroupFilters } from "@urconnections/shared";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { readLocationConsent, saveLocationConsent, type LocationConsent } from "../utils/locationConsent";
+import { useQueryClient } from "@tanstack/react-query";
+import { useUser } from "../../auth/hooks/useUser";
+import { locationOwner, readLocationConsent, saveLocationConsent, type LocationConsent } from "../utils/locationConsent";
 import { readSavedSearch, saveSearch } from "../utils/savedSearch";
-import { forgetSavedLocation, useUserLocation } from "./useUserLocation";
+import { USER_LOCATION_QUERY_KEY, useUserLocation } from "./useUserLocation";
 
 /** What the filter bar shows. Empty string = "no filter"; topic "All" = no topic filter. */
 export interface HomeFilters {
@@ -33,13 +35,16 @@ export function useGroupFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   // Case 3 below is the only one that uses the location, so only then is it looked up.
   const needsLocation = searchParams.toString() === "" && readSavedSearch() === null;
-  // No answer, or it expired (6 h, see locationConsent.ts): the old detected location goes too,
-  // so a new "yes" detects afresh.
-  const [consent, setConsent] = useState<LocationConsent | null>(() => {
-    const answer = readLocationConsent();
-    if (answer === null) forgetSavedLocation();
-    return answer;
-  });
+  const queryClient = useQueryClient();
+  // The answer belongs to whoever uses the site right now: a guest or one account
+  // (locationConsent.ts). Until the session is known, we don't know whose answer to read.
+  const { data: user, isPending: sessionPending } = useUser();
+  const owner = sessionPending ? undefined : locationOwner(user?.id);
+  // Read on every render (a tiny localStorage read), so a sign-out or sign-in on this page
+  // is picked up at once. `answered` only triggers the re-render after an answer.
+  const [, setAnswered] = useState(0);
+  /** undefined = don't know yet (session loading), null = not asked (or expired). */
+  const consent: LocationConsent | null | undefined = owner === undefined ? undefined : readLocationConsent(owner);
   const { country: detectedCountry, city: detectedCity, isDetecting } = useUserLocation(needsLocation && consent === "yes");
   /** The question is shown only when its answer would be used right now. */
   const askLocation = needsLocation && consent === null;
@@ -85,13 +90,20 @@ export function useGroupFilters() {
 
   const clearFilters = () => writeUrl(new URLSearchParams());
 
-  /** The visitor's answer to "show groups near you?". Remembered for 6 h; "no" also drops a cached location. */
+  /** The visitor's answer to "show groups near you?", remembered for this person for 6 h. */
   const answerLocation = (yes: boolean) => {
-    const answer: LocationConsent = yes ? "yes" : "no";
-    if (!yes) forgetSavedLocation();
-    saveLocationConsent(answer);
-    setConsent(answer);
+    if (owner === undefined) return;
+    // A new answer starts from scratch: no location detected for someone else (or earlier).
+    queryClient.removeQueries({ queryKey: USER_LOCATION_QUERY_KEY });
+    saveLocationConsent(yes ? "yes" : "no", owner);
+    setAnswered((n) => n + 1);
   };
+
+  // Someone else uses the page now (signed in or out without leaving it): decide again for them.
+  // Declared before the effect below, so on a change it runs first.
+  useEffect(() => {
+    initialized.current = false;
+  }, [owner]);
 
   // Runs once per visit, as soon as there is enough information to decide (see the list above).
   useEffect(() => {
@@ -111,7 +123,7 @@ export function useGroupFilters() {
       return;
     }
 
-    if (consent === null) return; // the question is open: wait for the answer (it reruns this)
+    if (consent === undefined || consent === null) return; // session loading, or the question is open: wait (this reruns)
     if (isDetecting) return; // wait for the location, then this effect runs again
     initialized.current = true;
     if (detectedCountry) {
@@ -121,7 +133,7 @@ export function useGroupFilters() {
     }
     // searchParams/writeUrl change on every render; the ref makes this run its logic once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consent, isDetecting, detectedCountry, detectedCity]);
+  }, [owner, consent, isDetecting, detectedCountry, detectedCity]);
 
   const hasActiveFilters = Object.keys(apiParams).length > 0;
 

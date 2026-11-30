@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { COUNTRY_LIST, isCountry } from "@urconnections/shared";
-import { LOCATION_MEMORY_MS } from "../utils/locationConsent";
+import { LOCATION_MEMORY_MS, LOCATION_STORAGE_KEY } from "../utils/locationConsent";
 
-const LOCATION_STORAGE_KEY = "ur_connections_user_location";
 
 /** A detected location. Empty strings mean "unknown". */
 interface UserLocation {
@@ -114,15 +113,6 @@ async function fetchLocation(): Promise<UserLocation> {
   }
 }
 
-/** Deletes the cached location (the visitor said no, or their answer expired). */
-export function forgetSavedLocation(): void {
-  try {
-    localStorage.removeItem(LOCATION_STORAGE_KEY);
-  } catch {
-    // storage blocked: there is nothing saved either
-  }
-}
-
 /**
  * Detects the user's country and city on a visit, once they agreed (locationConsent.ts).
  * staleTime: the same 6 h as the stored answer, so a tab left open re-checks too.
@@ -130,9 +120,11 @@ export function forgetSavedLocation(): void {
  * `enabled`: only ask when the answer will be used. Each lookup sends the visitor's IP address
  * to a third party (ipapi.co, rate-limited), so a visit that already has filters skips it.
  */
+export const USER_LOCATION_QUERY_KEY = ["userLocation"] as const;
+
 export function useUserLocation(enabled: boolean): UserLocation & { isDetecting: boolean } {
   const { data, isLoading } = useQuery({
-    queryKey: ["userLocation"],
+    queryKey: USER_LOCATION_QUERY_KEY,
     queryFn: fetchLocation,
     staleTime: LOCATION_MEMORY_MS,
     enabled,

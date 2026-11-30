@@ -3,6 +3,8 @@ import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient }
 import { useNavigate } from "react-router";
 import { getMe, logout } from "../../../services/auth.service";
 import { groupKeys } from "../../groups/api/queryKeys";
+import { USER_LOCATION_QUERY_KEY } from "../../groups/hooks/useUserLocation";
+import { forgetLocation } from "../../groups/utils/locationConsent";
 import { clearSavedSearch } from "../../groups/utils/savedSearch";
 
 export const SESSION_QUERY_KEY = ["session"] as const;
@@ -29,13 +31,16 @@ export function useSetUser() {
 /**
  * Someone else (or nobody) is signed in now: store the new session and drop the previous
  * user's own data, so the next person never sees it, not even for a moment while it refetches.
- * The home page's saved filters go too: the next person on this tab starts fresh.
+ * The home page's saved filters go too, and the location answer and detected location: a guest
+ * and each account are different people, so the next one is asked about their location again.
  * For sign-in, sign-out and password reset; profile edits (same user) use useSetUser.
  */
 export function switchUser(queryClient: QueryClient, user: User | null): void {
   queryClient.setQueryData(SESSION_QUERY_KEY, user);
   queryClient.removeQueries({ queryKey: groupKeys.mine() });
   clearSavedSearch();
+  forgetLocation();
+  queryClient.removeQueries({ queryKey: USER_LOCATION_QUERY_KEY });
 }
 
 /** Sign out, forget user-specific cached data, go home (audit D9: one shared handler). */
