@@ -5,7 +5,6 @@ import { getMe, logout } from "../../../services/auth.service";
 import { groupKeys } from "../../groups/api/queryKeys";
 import { USER_LOCATION_QUERY_KEY } from "../../groups/hooks/useUserLocation";
 import { forgetLocation } from "../../groups/utils/locationConsent";
-import { clearSavedSearch } from "../../groups/utils/savedSearch";
 
 export const SESSION_QUERY_KEY = ["session"] as const;
 
@@ -31,14 +30,15 @@ export function useSetUser() {
 /**
  * Someone else (or nobody) is signed in now: store the new session and drop the previous
  * user's own data, so the next person never sees it, not even for a moment while it refetches.
- * The home page's saved filters go too, and the location answer and detected location: a guest
- * and each account are different people, so the next one is asked about their location again.
+ * The location answer and detected location go too: a guest and each account are different
+ * people, so the next one is asked about their location again. The home page's saved search
+ * is not deleted here on purpose: it records whose it is, and useGroupFilters uses that to
+ * drop it *and* the previous person's filters in the URL (sign-in sends you back to "/?country=…").
  * For sign-in, sign-out and password reset; profile edits (same user) use useSetUser.
  */
 export function switchUser(queryClient: QueryClient, user: User | null): void {
   queryClient.setQueryData(SESSION_QUERY_KEY, user);
   queryClient.removeQueries({ queryKey: groupKeys.mine() });
-  clearSavedSearch();
   forgetLocation();
   queryClient.removeQueries({ queryKey: USER_LOCATION_QUERY_KEY });
 }
