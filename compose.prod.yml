@@ -4,12 +4,17 @@
 #   npm run prod:logs   follow the logs
 #   npm run prod:down   stop (data stays in the volumes)
 #
-#   browser ──https──▶ caddy ─┬─ /api/*   ─▶ api ─┬─▶ postgres
-#                              ├─ /media/* ─▶ garage (avatars)
-#                              └─ the rest ─▶ web (nginx + built React app)
+#   browser ──https──▶ edge ──http──▶ gateway ─┬─ /api/*   ─▶ api ─┬─▶ postgres
+#                                              ├─ /media/* ─▶ garage (avatars)
+#                                              └─ the rest ─▶ web (nginx + built React app)
 #
-# Only caddy publishes ports. Every other service is reachable only inside this
-# project's private Docker network, by its service name (api:3000, postgres:5432, ...).
+# This stack publishes NO ports on the server. The server's front door (the "edge": a Caddy
+# on 80/443 that does HTTPS and sends each hostname to its project) belongs to the server,
+# not to this project (repo aelshafey-server, see docs/SERVER_SETUP.md). The edge reaches our
+# gateway over the Docker network "edge-urconnections"; every other service is reachable only
+# inside this project's private network, by its service name (api:3000, postgres:5432, ...).
+# On your computer `npm run prod:up` also starts `local-edge`, a stand-in for the server's
+# edge, so the stack has the same shape (and https://localhost) there too.
 
 # Its own project name: production containers and volumes never mix with the dev ones.
 name: urconnections-prod
@@ -40,25 +45,51 @@ x-api-build: &api-build
   dockerfile: api/Dockerfile
 
 services:
-  caddy:
+  # Our own Caddy, on plain HTTP inside Docker: routes by path (/api, /media, the rest) and
+  # adds our security headers (CSP, ...). HTTPS is the edge's job, so no ports, no certificates.
+  gateway:
     image: caddy:2.11-alpine
     restart: unless-stopped
-    ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-      - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
       S3_BUCKET: ${S3_BUCKET:-urconnections}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data # certificates (and the local CA for "localhost"): keep them across restarts
-      - caddy_config:/config
+    # Nothing to keep: no certificates here. tmpfs = in memory, gone on restart (otherwise the
+    # image's /data and /config would become anonymous volumes that pile up).
+    tmpfs:
+      - /data
+      - /config
+    networks:
+      default: {} # this project's private network: reaches api, web, garage
+      edge:
+        # The name the edge uses for us. Unique on the whole server, because the edge is on
+        # every project's network and a plain "gateway" would be ambiguous to it.
+        aliases: [urconnections-gateway]
     depends_on:
       web:
         condition: service_healthy
       api:
         condition: service_healthy
+
+  # Stand-in for the server's edge, ONLY on your computer: `npm run prod:up` turns the profile
+  # on (--profile local-edge); the server never does, its real edge lives in ~/apps/edge.
+  # Same chain as on the server (edge → gateway → api, 2 proxy hops), so HTTPS, the Secure
+  # session cookie and the client-IP setting behave the same locally as live.
+  local-edge:
+    image: caddy:2.11-alpine
+    profiles: ["local-edge"]
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 only: reachable from this computer, not from the rest of your network.
+      - "127.0.0.1:${HTTP_PORT:-80}:80"
+      - "127.0.0.1:${HTTPS_PORT:-443}:443"
+      - "127.0.0.1:${HTTPS_PORT:-443}:443/udp" # HTTP/3
+    volumes:
+      - ./docker/local-edge:/etc/caddy:ro # the folder, not the file (no stale single-file mount)
+      - local_edge_data:/data # Caddy's local certificate authority for "localhost": keep it, so the root you trusted stays valid
+      - local_edge_config:/config
+    networks: [edge]
+    depends_on: [gateway]
 
   web:
     build:
@@ -187,5 +218,14 @@ volumes:
   pgdata:
   garage:
   backups:
-  caddy_data:
-  caddy_config:
+  local_edge_data:
+  local_edge_config:
+
+networks:
+  # Shared only with the server's edge (one such network per project, so projects can't reach
+  # each other). Created by hand on the server (`docker network create edge-urconnections`; also
+  # by scripts/deploy.sh if missing) and by `npm run prod:up` on your computer: no stack owns it,
+  # so `down` never removes it.
+  edge:
+    name: edge-urconnections
+    external: true

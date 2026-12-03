@@ -2,7 +2,7 @@
 #
 # Only what the code uses today: postgres, mailpit (Stage 8: catches outgoing email)
 # and garage (Stage 10: S3-compatible storage for avatars).
-# The production stack (Caddy, api, web, backups) lives in compose.prod.yml (Stage 13).
+# The production stack (gateway, api, web, backups) lives in compose.prod.yml (Stage 13).
 
 name: urconnections
 

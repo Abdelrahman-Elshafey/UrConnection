@@ -1,17 +1,35 @@
-# Caddy: the only container reachable from outside (ports 80 and 443). Used by compose.prod.yml.
+# The gateway: our own Caddy inside the stack (service `gateway` in compose.prod.yml).
 # Docs: https://caddyserver.com/docs/caddyfile
 #
+#   browser ──https──▶ edge (the server's, not ours) ──http──▶ gateway (this file)
+#
 # One domain for everything, so the browser only ever talks to one origin: no CORS,
-# and the session cookie simply works. Caddy routes by path:
+# and the session cookie simply works. The gateway routes by path:
 #   /api/*    → the Express API
 #   /media/*  → Garage's website endpoint (avatars), same as the Vite proxy in development
 #   the rest  → nginx serving the built React app
+# and adds our security headers. Everything that belongs to this app lives here.
 #
-# HTTPS: for a real domain, Caddy gets and renews a free Let's Encrypt certificate by
-# itself. For "localhost" it creates its own local certificate authority instead (browsers
-# warn until you trust it: see README, "Production stack on your computer").
+# HTTPS is NOT done here: the server's edge (repo aelshafey-server; on your computer the
+# local-edge service, docker/local-edge/Caddyfile) holds the certificates, redirects http://
+# to https:// and sends HSTS, then forwards plain HTTP to us over a private Docker network.
 
-{$SITE_ADDRESS:localhost} {
+# Global options.
+{
+	servers {
+		# SECURITY: the client IP. The edge writes the visitor's address into X-Forwarded-For.
+		# Caddy normally distrusts that header and replaces it with the address the connection
+		# came from, which here is always the edge: every visitor would look the same to the
+		# API's per-IP rate limits. So trust it from private addresses. Only the edge (on the
+		# network edge-urconnections, shared with nobody else) and our own containers have one.
+		# The API then counts 2 proxy hops (edge + gateway): `trust proxy` in api/src/app.ts.
+		trusted_proxies static private_ranges
+	}
+}
+
+# ":80" = any hostname, plain HTTP: the edge already checked the hostname and did HTTPS.
+# (A port-only address also turns off Caddy's automatic HTTPS for this site.)
+:80 {
 	# Compress text responses (HTML, JS, CSS, JSON) on the fly.
 	encode zstd gzip
 
@@ -34,13 +52,7 @@
 		-Server
 	}
 
-	# SECURITY: HSTS. After one HTTPS visit, the browser refuses plain HTTP to this host for a
-	# year, so nobody on the network can downgrade a later visit (e.g. a fake café Wi-Fi
-	# answering http://). Only for a real domain: sent for "localhost", browsers would force
-	# HTTPS on the dev server too. No includeSubDomains / preload: they would bind every
-	# other project under the domain, and preload is hard to undo.
-	@real_domain not host localhost
-	header @real_domain Strict-Transport-Security "max-age=31536000"
+	# HSTS (Strict-Transport-Security) is sent by the edge: it belongs with HTTPS.
 
 	handle /api/* {
 		reverse_proxy api:3000
