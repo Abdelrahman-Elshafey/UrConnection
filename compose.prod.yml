@@ -44,11 +44,28 @@ x-api-build: &api-build
   context: .
   dockerfile: api/Dockerfile
 
+# SECURITY (S16): pasted into EVERY service below with `<<: *hardening`.
+# - cap_drop ALL: root inside a container normally keeps ~14 Linux "capabilities" (pieces of
+#   root's power: change any file's owner, ignore file permissions, switch user, ...). We drop
+#   them all, and a service adds back (cap_add) only what it is shown to need. An attacker who
+#   takes over a process gets only what that process had.
+# - no-new-privileges: no program run inside can gain rights it didn't start with (setuid
+#   programs like `su`, or file capabilities), so dropped capabilities stay dropped.
+# A new service gets this too; if it then fails with "operation not permitted", find the one
+# capability it needs and add only that (checked with `npm run prod:up`, CODE_AUDIT S16).
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
 services:
   # Our own Caddy, on plain HTTP inside Docker: routes by path (/api, /media, the rest) and
   # adds our security headers (CSP, ...). HTTPS is the edge's job, so no ports, no certificates.
   gateway:
     image: caddy:2.11-alpine
+    <<: *hardening
+    # The image gives /usr/bin/caddy the file capability cap_net_bind_service (to bind 80/443);
+    # without it in the container the kernel refuses to even start caddy.
+    cap_add: [NET_BIND_SERVICE]
     restart: unless-stopped
     environment:
       S3_BUCKET: ${S3_BUCKET:-urconnections}
@@ -77,6 +94,10 @@ services:
   # session cookie and the client-IP setting behave the same locally as live.
   local-edge:
     image: caddy:2.11-alpine
+    <<: *hardening
+    # The image gives /usr/bin/caddy the file capability cap_net_bind_service (to bind 80/443);
+    # without it in the container the kernel refuses to even start caddy.
+    cap_add: [NET_BIND_SERVICE]
     profiles: ["local-edge"]
     restart: unless-stopped
     ports:
@@ -96,10 +117,12 @@ services:
       context: .
       dockerfile: web/Dockerfile
     image: ${IMAGE_PREFIX:-}urconnections-web:${IMAGE_TAG:-latest}
+    <<: *hardening
     restart: unless-stopped
 
   api:
     build: *api-build
+    <<: *hardening
     image: ${IMAGE_PREFIX:-}urconnections-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment: *api-env
@@ -114,6 +137,7 @@ services:
   # successfully, so the API never runs against an outdated schema.
   migrate:
     build: *api-build
+    <<: *hardening
     image: ${IMAGE_PREFIX:-}urconnections-api:${IMAGE_TAG:-latest}
     command: ["node", "dist/db/migrate.js", "latest"]
     environment: *api-env
@@ -124,6 +148,10 @@ services:
 
   postgres:
     image: postgres:18-alpine
+    <<: *hardening
+    # The image starts as root, makes the data folder belong to the postgres user (CHOWN, FOWNER,
+    # DAC_OVERRIDE) and then switches to that user (SETUID, SETGID). Nothing else.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-urconnections}
@@ -139,6 +167,7 @@ services:
 
   garage:
     image: dxflrs/garage:v2.4.1
+    <<: *hardening
     restart: unless-stopped
     command: ["/garage", "server", "--single-node", "--default-bucket"]
     environment:
@@ -159,6 +188,7 @@ services:
   # On demand: npm run prod:backup. The "offsite" service below copies them off the server.
   backup:
     image: postgres:18-alpine # same major as the database, so pg_dump matches the server
+    <<: *hardening
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/backup.sh"]
     environment:
@@ -183,6 +213,7 @@ services:
   # server), so `npm run prod:up` on your computer works without a bucket.
   offsite:
     image: rclone/rclone:1.71.2
+    <<: *hardening
     profiles: ["offsite"]
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/offsite.sh"]
