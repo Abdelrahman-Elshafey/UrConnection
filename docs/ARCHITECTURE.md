@@ -27,7 +27,7 @@ scripts/gen-prod-env.js     # npm run prod:env: .env.prod from the template with
 .gitattributes              # *.sh keep LF line endings (they run in Linux containers)
 .github/workflows/ci.yml    # on push to dev/stage-*, every PR (and called by deploy.yml): npm ci → npm audit (prod deps) → lint → typecheck → test → test:db (Postgres service) → build
 .github/workflows/deploy.yml # on push to main: ci.yml → build api + web images → GHCR (tag = commit) → SSH → scripts/deploy.sh → smoke test
-scripts/deploy.sh           # runs ON THE SERVER (forced command of the deploy key): checkout commit → edge network if missing → backup → pull → up --wait → restart changed mounts → prune
+scripts/deploy.sh           # runs ON THE SERVER (forced command of the deploy key): checkout commit → edge network if missing → backup → pull → up --wait → restart changed mounts → remove our older images (only urconnections-*)
 eslint.config.js            # one flat config for the repo: JS + typescript-eslint + react-hooks (web/src only)
 .agents/rules/              # owner's standing rules: general-rules.md, auth-implmentation.md, style-guide.md
 docs/                       # this file, CODE_AUDIT, MASTER_PLAN (the plan and its history), SERVER_SETUP (running the app on the server; the server itself: repo aelshafey-server)

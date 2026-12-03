@@ -80,8 +80,16 @@ restart_if_changed docker/backup/backup.sh backup
 restart_if_changed docker/backup/offsite.sh offsite
 restart_if_changed docker/garage/garage.toml garage
 
-# 6. Remove images no container uses that are older than a week (each deploy adds two).
-#    Rollback to an older commit still works: deploy pulls its images from GHCR again.
-docker image prune -af --filter "until=168h" >/dev/null
+# 6. Remove OUR older images (each deploy adds two). Kept: this commit's and the previous one's,
+#    so a rollback to the previous commit needs no download (older ones pull from GHCR again).
+#    Only urconnections-* images: the server is shared with other projects, and their images
+#    (and their rollbacks) are theirs to manage, so no global `docker image prune` here.
+#    `docker image rm` refuses an image a container still uses, hence `|| true`.
+prefix=$(sed -n 's/^IMAGE_PREFIX=//p' .env.prod)
+for app in api web; do
+  docker image ls --format '{{.Repository}}:{{.Tag}}' "${prefix}urconnections-$app" \
+    | grep -v -e ":$SHA\$" -e ":$OLD\$" \
+    | xargs -r docker image rm >/dev/null 2>&1 || true
+done
 
 echo "deploy: $SHA is live"
