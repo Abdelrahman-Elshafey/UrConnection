@@ -1,7 +1,7 @@
 # Deploying UrConnections on the server
 
 > **Runbook and learning notes** for running UrConnections on the production server, with the exact commands and *why* each one exists.
-> **The server is not UrConnections'.** The OVH VPS (`15.235.241.21`) and the domain `aelshafey.com` belong to the owner and host several independent projects. How the server itself is built (domain, DNS, SSH, firewall, updates, Docker) and its front door (the **edge**: the one Caddy on ports 80/443 that does HTTPS and sends each hostname to its project) live in the server's own repo, **[aelshafey-server](https://github.com/Abdelrahman-Elshafey/aelshafey-server)** (its `docs/SERVER_SETUP.md`). Until Stage 18 (December 2026) this file held all of it, and this project's Caddy was the front door for the whole server.
+> **The server is not UrConnections'.** The OVH VPS (`15.235.241.21`) and the domain `aelshafey.com` belong to the owner and host several independent projects. How the server itself is built (domain, DNS, SSH, firewall, updates, Docker) and its front door (the **edge**: the one Caddy on ports 80/443 that does HTTPS and sends each hostname to its project) live in the server's own repo, **[aelshafey-server](https://github.com/Abdelrahman-Elshafey/aelshafey-server)** (its `docs/SERVER_SETUP.md`). Until Stage 18 (December 2026) this file held all of it, and this project's Caddy was the front door for the whole server. Which projects run there, and the names, ports and buckets each one has taken: that repo's `docs/PROJECTS.md` (this repo names no other project).
 > Live at **https://urconnections.aelshafey.com**.
 
 ## 0. Where the app sits
@@ -218,7 +218,7 @@ X-Forwarded-For:       "203.0.113.7"   "203.0.113.7, <edge IP>"     req.ip = 203
 dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select ip, created_at from sessions order by created_at desc limit 3"' </dev/null
 ```
 
-**On your computer** (`npm run prod:up`): the `local-edge` service (profile `local-edge`, `docker/local-edge/Caddyfile`) stands in for the server's edge on `https://localhost` (127.0.0.1 only), with Caddy's local certificate authority instead of Let's Encrypt. Same chain, same 2 hops, so cookies and rate limits behave as on the server. Checked 2026-12-03: a sign-up with a forged `X-Forwarded-For: 6.6.6.6` stored the address the local edge saw, not the forged one.
+**On your computer** (`npm run prod:up`): the `local-edge` service (profile `local-edge`, `docker/local-edge/Caddyfile`) stands in for the server's edge on `https://localhost` (127.0.0.1 only), with Caddy's local certificate authority instead of Let's Encrypt. Same chain, same 2 hops, so cookies and rate limits behave as on the server. Checked 2026-12-03: a sign-up with a forged `X-Forwarded-For: 6.6.6.6` stored the address the local edge saw, not the forged one. **On the server** (2026-12-03, after the cutover): the session of a new sign-in stored the owner's real IP, the same one `ifconfig.me` showed.
 
 ## Learning resources
 

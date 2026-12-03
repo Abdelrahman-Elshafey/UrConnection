@@ -6,6 +6,10 @@
 #   deploy  → SSH to the server, which runs scripts/deploy.sh <commit>; then a smoke test
 # Rollback: open an older successful run in the Actions tab → "Re-run jobs". Its images are
 # still in GHCR, so the server goes back to that commit (migrations are NOT undone).
+# SECURITY: every action is pinned to a commit, not a tag: a tag can be moved to other code,
+# and this workflow can push images and holds the deploy key. Each hash is the release named
+# after it (checked with `git ls-remote --tags https://github.com/<owner>/<action>`); to update,
+# replace the hash with a newer release's commit.
 name: Deploy
 
 on:
@@ -36,7 +40,7 @@ jobs:
       matrix:
         app: [api, web]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       # Image names must be lowercase; the owner "Abdelrahman-Elshafey" isn't.
       # The owner is part of the image name: if the GitHub account is renamed, the images move
@@ -44,9 +48,9 @@ jobs:
       - id: owner
         run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -54,7 +58,7 @@ jobs:
 
       # Same Dockerfiles as `npm run prod:up`. The layer cache lives in GitHub Actions, so an
       # unchanged `npm ci` layer is reused instead of reinstalling every time.
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: ${{ matrix.app }}/Dockerfile

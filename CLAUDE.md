@@ -48,7 +48,7 @@ The owner's goal is **learning**: explain the *why* of each new concept while im
 ## Where to look
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**: file map, routing, data flow, query keys, the database schema, and the conventions the code follows today.
 - **[docs/CODE_AUDIT.md](docs/CODE_AUDIT.md)**: numbered list of bugs (B), security (S), duplication (D), over-engineering (O), performance with measured bundle sizes (P), and accessibility (A), with IDs like `B22`, `P3`. Start here before refactoring.
-- **[docs/SERVER_SETUP.md](docs/SERVER_SETUP.md)**: running UrConnections on the server: first install, `.env.prod`, email (Resend), backups, automatic deploys, the client IP behind the edge. The server itself (domain, DNS, SSH, firewall, Docker, the edge) is the owner's, documented in the separate repo `aelshafey-server`.
+- **[docs/SERVER_SETUP.md](docs/SERVER_SETUP.md)**: running UrConnections on the server: first install, `.env.prod`, email (Resend), backups, automatic deploys, the client IP behind the edge. The server itself (domain, DNS, SSH, firewall, Docker, the edge) is the owner's, documented in the separate repo `aelshafey-server` (local `D:\aelshafey-server`); its `docs/PROJECTS.md` lists every project on the server and the names and ports each has taken. Check it before adding a port, network, bucket or image name.
 - **[.agents/rules/](.agents/rules/)**: the owner's standing rules (general, auth, style guide). They are the intended standards, and the code doesn't fully meet them yet.
 
 ## Key rules (from .agents/rules, summarized)
