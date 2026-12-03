@@ -1,12 +1,12 @@
 # Architecture — UrConnections
 
-> **Current as of 2026-11-29** (after the languages work, the phone menu, the navbar language menu and the review that followed). Updated whenever the code changes (see MASTER_PLAN.md §3).
+> **Current as of 2026-12-03** (Stage 18: the server's front door moved to its own repo; this stack now runs behind it with no published ports). Updated whenever the code changes (see MASTER_PLAN.md §3).
 > This file describes the code **as it is now**. Line numbers drift, so search by symbol name.
 
 ## 1. Folder map
 
 ```
-package.json                # npm workspaces root: ["web", "api", "packages/*"]; scripts dev (web+api), stop:dev, test, lint, typecheck, db:up/down/logs
+package.json                # npm workspaces root: ["web", "api", "packages/*"]; scripts dev (web+api), stop:dev, test, lint, typecheck, db:up/down/logs, prod:* (production stack + local edge)
 scripts/stop-dev.js         # npm run stop:dev [-- ports]: stops leftover node servers on 3000/5173/4173 (Windows: taskkill /T, whole tree); other programs are left alone
 package-lock.json           # the only lockfile (don't delete: it pins every version)
 tsconfig.base.json          # shared strict TS settings (strict, noUncheckedIndexedAccess, bundler resolution)
@@ -14,9 +14,11 @@ tsconfig.json               # solution file: `npm run typecheck` = tsc -b over w
 docker-compose.yml          # dev services: postgres:18-alpine on 127.0.0.1:5433 (volume pgdata) + mailpit (SMTP :1025, inbox http://localhost:8025)
                             #   + garage v2.4.1 (S3 API :3900, website :3902; --single-node --default-bucket creates bucket + key; volume garage)
 docker/garage/garage.toml   # Garage config, dev and prod (sqlite metadata, replication 1, [s3_api] + [s3_web] root domains)
-compose.prod.yml            # production stack (Stage 13): caddy (only published ports 80/443) → web + api; migrate (one-off) → api; postgres, garage, backup, offsite (opt-in profile, Stage 14). Secrets from .env.prod
-Caddyfile                   # HTTPS (Let's Encrypt, or a local CA for localhost), security headers + enforced CSP, /api → api:3000, /media → garage:3902, rest → web:8080
-.env.prod.example           # template for .env.prod (gitignored): site address, DB password, Garage keys, SMTP, Google. `npm run prod:env` fills in random secrets
+compose.prod.yml            # production stack (Stage 13; Stage 18: no published ports): gateway (joins network edge-urconnections as urconnections-gateway) → web + api; migrate (one-off) → api; postgres, garage, backup, offsite (opt-in profile, Stage 14), local-edge (profile local-edge, your computer only). Secrets from .env.prod
+Caddyfile                   # the gateway: plain HTTP :80, trusts the edge's X-Forwarded-For (trusted_proxies private_ranges), security headers + enforced CSP, /api → api:3000, /media → garage:3902, rest → web:8080
+docker/local-edge/Caddyfile # stand-in for the server's edge on your computer: https://localhost (Caddy's local CA) → urconnections-gateway:80
+scripts/ensure-edge-network.js # npm run prod:up runs it first: creates the external Docker network edge-urconnections if missing
+.env.prod.example           # template for .env.prod (gitignored): APP_ORIGIN, local-edge ports, DB password, Garage keys, SMTP, Google. `npm run prod:env` fills in random secrets
 docker/nginx/web.conf       # nginx in the web image: SPA fallback to index.html (no-cache), /assets/ cached 1 year (immutable), missing assets → 404
 docker/backup/backup.sh     # pg_dump --format=custom into the backups volume: at start + every 24 h, `once` for on-demand; keeps BACKUP_KEEP_DAYS
 docker/backup/offsite.sh    # every 6 h to Cloudflare R2: rclone copy of the dumps (never deletes because a local file vanished) + mirror of the avatar storage (removed files kept in storage-removed/); keeps OFFSITE_KEEP_DAYS
@@ -28,7 +30,7 @@ scripts/gen-prod-env.js     # npm run prod:env: .env.prod from the template with
 scripts/deploy.sh           # runs ON THE SERVER (forced command of the deploy key): checkout commit → backup → pull → up --wait → restart changed mounts → prune
 eslint.config.js            # one flat config for the repo: JS + typescript-eslint + react-hooks (web/src only)
 .agents/rules/              # owner's standing rules: general-rules.md, auth-implmentation.md, style-guide.md
-docs/                       # this file, CODE_AUDIT, MASTER_PLAN (the plan and its history), SERVER_SETUP (server runbook)
+docs/                       # this file, CODE_AUDIT, MASTER_PLAN (the plan and its history), SERVER_SETUP (running the app on the server; the server itself: repo aelshafey-server)
 .VSCodeCounter/             # local line-count reports (gitignored)
 
 api/                        # @urconnections/api: Express 5 + TypeScript. Dev: tsx runs the TS directly. Production: esbuild bundle (dist/) run by plain node
@@ -284,7 +286,7 @@ Rules: **never edit a migration that has run**; add `0002_...` and register it i
 ### Auth flow (own API, Stage 6)
 1. **Sign up / sign in:** `SignupPage` / `LoginPage` → `useRegister` / `useLogin` → `register()` / `login()` → API validates (shared schemas; register also `checkCity`), hashes or verifies the password with argon2id, creates a `sessions` row holding only `sha256(token)`, and sets the token in an **httpOnly, SameSite=Lax** cookie (`sid`; `__Host-sid` + Secure in production). The response's `user` goes into `['session']` via `switchUser`, then the page goes to `?next=` (checked by `safeNextPath`) or home.
 2. **Every request:** `loadSession` hashes the cookie token, looks up a non-expired session joined with its user (DB clock), and sets `req.user`. Under 15 days left → extended to 30 days and the cookie re-sent (sliding expiry). `requireAuth` → 401 without a user.
-3. **CSRF:** SameSite=Lax cookie + `originCheck`: every non-GET request needs `Origin === APP_ORIGIN` (403 otherwise). The Vite proxy and Caddy keep it same-origin.
+3. **CSRF:** SameSite=Lax cookie + `originCheck`: every non-GET request needs `Origin === APP_ORIGIN` (403 otherwise). The Vite proxy and the gateway (Caddy) keep it same-origin.
 4. **Abuse limits:** login 30 / 15 min per IP (IPv6 /56) and 10 failed attempts / 15 min per email; register 10 / hour per IP → 429. One generic 401 message plus a dummy argon2 check for unknown emails, so neither text nor timing reveals which emails exist. Register does reveal it (409 `email_taken`): a deliberate trade-off for a clear sign-up message.
 5. **Login rotates the session** (the old token is deleted). **Logout** deletes the row, so a copied cookie stops working. Expired sessions are cleaned at API start and every 6 h.
 6. **Route guards** (`requireAuth` / `redirectIfAuth` in `App.tsx`) read `['session']` through `ensureQueryData`, so `/me` is called once. `requireAuth` sends a visitor to `/login?next=<the page>`; after signing in they come back there.
@@ -324,18 +326,21 @@ Rules: **never edit a migration that has run**; add `0002_...` and register it i
 - ipapi.co (client-side IP geolocation, only after the visitor agrees on the home page; 5s timeout, fails silently)
 - No font CDN: Inter is self-hosted since Stage 12 (`@fontsource-variable/inter`, files served with the build)
 
-## 6. Production stack (Stage 13, `compose.prod.yml`)
+## 6. Production stack (Stage 13, `compose.prod.yml`; behind the server's edge since Stage 18)
 ```
-browser ──https──▶ caddy :80/:443 ─┬─ /api/*   ─▶ api:3000 (node dist/index.js) ─┬─▶ postgres:5432
-                                    ├─ /media/* ─▶ garage:3902 (website endpoint)  └─▶ garage:3900 (S3 API)
-                                    └─ the rest ─▶ web:8080 (nginx, built React app)
+browser ──https──▶ edge ──http──▶ gateway :80 ─┬─ /api/*   ─▶ api:3000 (node dist/index.js) ─┬─▶ postgres:5432
+     (the server's, repo           (Caddyfile) ├─ /media/* ─▶ garage:3902 (website endpoint)  └─▶ garage:3900 (S3 API)
+      aelshafey-server)                        └─ the rest ─▶ web:8080 (nginx, built React app)
 ```
-- **Only Caddy publishes ports.** Every other service is reachable only on the project's private Docker network, by service name. Project name `urconnections-prod`, so containers and volumes never mix with the dev ones.
-- **Start order** (`depends_on` conditions): postgres healthy → `migrate` (`node dist/db/migrate.js latest`) exits 0 → api starts (also waits for garage healthy) → api + web healthy → caddy. `backup` also waits for `migrate`, so its first dump already has the schema.
+- **No published ports.** The server's **edge** (a Caddy that belongs to the server, not to this project) owns 80/443, does HTTPS and sends `urconnections.aelshafey.com` to `urconnections-gateway:80`. It reaches our gateway over the Docker network `edge-urconnections` (external: created by hand on the server, by `npm run prod:up` locally), which nothing else of ours joins. Every other service is reachable only on the project's private Docker network, by service name. Project name `urconnections-prod`, so containers and volumes never mix with the dev ones.
+- **Our side vs the edge's side**: the edge knows only the hostname → gateway; everything app-specific (paths, CSP and other headers, compression) is in our `Caddyfile`, so it changes with a normal deploy.
+- **On your computer** `npm run prod:up` adds `--profile local-edge`: the `local-edge` service plays the server's edge on `https://localhost` (127.0.0.1 only), so the chain and its 2 proxy hops are the same as live.
+- **Start order** (`depends_on` conditions): postgres healthy → `migrate` (`node dist/db/migrate.js latest`) exits 0 → api starts (also waits for garage healthy) → api + web healthy → gateway (→ local-edge on your computer). `backup` also waits for `migrate`, so its first dump already has the schema.
 - **Secrets** come from `.env.prod` (gitignored, `npm run prod:env`); compose refuses to start when a required one is missing (`${VAR:?message}`). The API's `DATABASE_URL` is built from the `POSTGRES_*` values. Nothing secret is baked into an image (`.dockerignore` excludes every `.env`).
-- **HTTPS**: Caddy gets Let's Encrypt certificates for a real `SITE_ADDRESS`; for `localhost` it uses its own local CA (root certificate in the `caddy_data` volume). HTTP redirects to HTTPS. HSTS (1 year) is sent for every host except `localhost` (it would stick to `localhost` and break the dev server); helmet's HSTS is off so only Caddy sets it.
-- **Headers** (Caddyfile): enforced CSP `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://ipapi.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`, plus nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy; `Server` removed; zstd/gzip. Because of `script-src 'self'`, zod runs `jitless` in the browser (`packages/shared/src/zod.ts`).
-- **Production cookies**: `__Host-sid` (Secure, HttpOnly, SameSite=Lax). The API trusts one proxy hop (`trust proxy` 1), so rate limits see the visitor's IP, not Caddy's.
+- **HTTPS** is the edge's job: Let's Encrypt certificates, HTTP → HTTPS redirect, HSTS (1 year, no includeSubDomains), dropping the `Server` header. The local edge uses Caddy's local CA for `localhost` (root certificate in the `local_edge_data` volume) and sends no HSTS (it would stick to `localhost` and break the dev server). helmet's HSTS is off so only the edge sets it.
+- **Headers** (Caddyfile, the gateway): enforced CSP `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://ipapi.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`, plus nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy; `Server` removed; zstd/gzip. Because of `script-src 'self'`, zod runs `jitless` in the browser (`packages/shared/src/zod.ts`).
+- **Production cookies**: `__Host-sid` (Secure, HttpOnly, SameSite=Lax).
+- **Client IP** (Stage 18): the edge writes the visitor's address into `X-Forwarded-For`, the gateway trusts it (`trusted_proxies static private_ranges`) and appends the edge's, and the API trusts exactly 2 hops (`trust proxy` 2 in `app.ts`, pinned by a test in `app.test.ts`), so rate limits and stored session IPs see the visitor, not a proxy, and a forged header changes nothing ([SERVER_SETUP.md](SERVER_SETUP.md) §5).
 - **Images**: api 447 MB (node:24-bookworm-slim + 87 MB deps, 37 MB of it sharp's libvips; Debian because sharp/argon2 ship glibc binaries), web 91 MB. Both run as non-root users.
-- **Backups**: `backups` volume, `urconnections-<UTC timestamp>.dump` (pg_dump custom format), kept 14 days; restore with `pg_restore --clean --if-exists -d urconnections <file>`. A restore into a scratch DB was tested in Stage 13. Off-site: the `offsite` service (profile `offsite`, set by `COMPOSE_PROFILES` in the server's `.env.prod`) copies them to Cloudflare R2 every 6 h; a restore from R2 was tested in Stage 14 ([SERVER_SETUP.md](SERVER_SETUP.md) §10). The same service mirrors the avatar bucket to R2 (`storage/`, removed pictures kept in `storage-removed/<time>/`); restore drill passed on the server (Stage 16).
-- **Deploys** (Stage 15, from `main` since Stage 16): a push to `main` runs the CI checks, builds both images to GHCR (tagged with the commit) and runs `scripts/deploy.sh` on the server over a restricted SSH key. Work happens on `dev`; a PR dev → main is a release ([SERVER_SETUP.md](SERVER_SETUP.md) §12).
+- **Backups**: `backups` volume, `urconnections-<UTC timestamp>.dump` (pg_dump custom format), kept 14 days; restore with `pg_restore --clean --if-exists -d urconnections <file>`. A restore into a scratch DB was tested in Stage 13. Off-site: the `offsite` service (profile `offsite`, set by `COMPOSE_PROFILES` in the server's `.env.prod`) copies them to Cloudflare R2 every 6 h; a restore from R2 was tested in Stage 14 ([SERVER_SETUP.md](SERVER_SETUP.md) §3). The same service mirrors the avatar bucket to R2 (`storage/`, removed pictures kept in `storage-removed/<time>/`); restore drill passed on the server (Stage 16).
+- **Deploys** (Stage 15, from `main` since Stage 16): a push to `main` runs the CI checks, builds both images to GHCR (tagged with the commit) and runs `scripts/deploy.sh` on the server over a restricted SSH key. Work happens on `dev`; a PR dev → main is a release ([SERVER_SETUP.md](SERVER_SETUP.md) §4).

@@ -21,7 +21,7 @@ Find practical and social groups throughout all the platforms near you, or onlin
 | Frontend | React 19, Vite, Tailwind CSS v4, React Router 7, TanStack Query, react-hook-form, all TypeScript |
 | Validation | zod schemas shared by the web app and the API (`packages/shared`) |
 | Backend | Node.js + Express 5 API, Postgres (Kysely), own session auth (argon2id), S3-compatible file storage (Garage in Docker) |
-| Hosting | Docker Compose on a VPS behind Caddy (HTTPS), deployed by GitHub Actions from `main` |
+| Hosting | Docker Compose on a VPS, behind the server's shared Caddy front door (HTTPS) and our own Caddy gateway, deployed by GitHub Actions from `main` |
 
 ## Getting started
 Requirements: **Node.js 24** (LTS), npm, and **Docker Desktop** (running).
@@ -58,19 +58,20 @@ Check the API: http://localhost:5173/api/health → `{"ok":true,"db":"up"}`
 | `npm run lint` | ESLint for the whole repo |
 
 ## Production stack on your computer
-The same containers that run on the server. Needs Docker Desktop and free ports 80 and 443.
+The same containers that run on the server, plus `local-edge`: a stand-in for the server's front door (on the server, HTTPS is done by a Caddy that belongs to the server, not to this project). Needs Docker Desktop and free ports 80 and 443 on 127.0.0.1.
 
 ```bash
 npm run prod:env     # once: creates .env.prod with random secrets (gitignored, never commit it)
 npm run db:up        # optional: the dev Mailpit catches the production stack's email (http://localhost:8025)
-npm run prod:up      # builds the images, starts everything, waits until healthy → https://localhost
+npm run prod:up      # creates the Docker network once, builds the images, starts everything, waits until healthy → https://localhost
 npm run prod:logs    # follow the logs        npm run prod:down   stop (data stays in Docker volumes)
 npm run prod:backup  # a database backup right now (one also runs at start and every 24 h)
 ```
-- **Certificate warning:** for `localhost` Caddy signs its own certificate, so browsers warn. Either accept the warning, or trust Caddy's local root certificate once (Windows, current user):
-  `docker compose -f compose.prod.yml --env-file .env.prod cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-root.crt` then `certutil -addstore -user Root caddy-root.crt`.
+- **Certificate warning:** for `localhost` the local edge (Caddy) signs its own certificate, so browsers warn. Either accept the warning, or trust its local root certificate once (Windows, current user):
+  `docker compose -f compose.prod.yml --env-file .env.prod cp local-edge:/data/caddy/pki/authorities/local/root.crt caddy-root.crt` then `certutil -addstore -user Root caddy-root.crt`. (Since Stage 18 the root lives in a new volume, so a root trusted before then must be trusted again.)
 - The production database starts empty (no seed data). Sign up; the verification email lands in Mailpit.
-- Only Caddy is reachable from outside. It serves HTTPS, sends `/api` to the API and `/media` to Garage, and adds the security headers (Content Security Policy enforced).
+- Only the local edge is reachable, and only from this computer. It serves HTTPS and passes everything to the gateway (our Caddy), which sends `/api` to the API and `/media` to Garage and adds the security headers (Content Security Policy enforced).
+- `prod:up` turns on only the `local-edge` profile. To also run the off-site backup service locally, add `--profile offsite` to the command.
 
 ## Project structure
 ```
@@ -78,8 +79,8 @@ web/              React app (Vite)
 api/              Express 5 API (TypeScript): auth (sessions, argon2id), /api/groups (filters, search, pagination), Postgres schema (Kysely migrations)
 packages/shared/  @urconnections/shared: zod schemas, types, topics, platforms, countries (+ `/cities` entry, loaded on demand)
 docker-compose.yml  development services (Postgres, Mailpit, Garage)
-compose.prod.yml    production stack (Caddy, web, api, migrate, Postgres, Garage, backup, offsite) + Caddyfile
-docker/           Garage config, nginx config (web image), backup + off-site copy scripts
-docs/             architecture, code audit, master plan, server runbook
+compose.prod.yml    production stack (gateway, web, api, migrate, Postgres, Garage, backup, offsite, local-edge) + Caddyfile (the gateway)
+docker/           Garage config, nginx config (web image), backup + off-site copy scripts, local-edge Caddyfile
+docs/             architecture, code audit, master plan, running the app on the server
 ```
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
