@@ -14,3 +14,6 @@ docs
 **/.env
 **/.env.*
 !**/.env.example
+# Personal files that live in the folder but never in git (.gitignore): keep them out of the
+# build context too, so a future `COPY . .` can't bake them into a public image.
+recovery-codes.txt
