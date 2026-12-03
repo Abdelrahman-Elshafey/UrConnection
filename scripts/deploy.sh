@@ -39,6 +39,12 @@ SHA="$3"
 echo "deploy: $OLD -> $SHA"
 grep -q '^IMAGE_PREFIX=' .env.prod || { echo "deploy: set IMAGE_PREFIX in .env.prod" >&2; exit 1; }
 
+# 0. The network shared with the server's edge (external in compose.prod.yml: compose won't
+#    create it, and `up` fails without it). Normally created by hand when the project joined
+#    the server; created here too, before anything changes, so a missing network can't fail a
+#    release half-way. A plain `docker network create` (no compose labels): no stack owns it.
+docker network inspect edge-urconnections >/dev/null 2>&1 || docker network create edge-urconnections >/dev/null
+
 # 1. A backup before anything changes: new migrations may alter the schema.
 dc exec -T backup sh /backup.sh once </dev/null
 
@@ -69,13 +75,21 @@ restart_if_changed() {
     dc restart "$2"
   fi
 }
-restart_if_changed Caddyfile caddy
+restart_if_changed Caddyfile gateway
 restart_if_changed docker/backup/backup.sh backup
 restart_if_changed docker/backup/offsite.sh offsite
 restart_if_changed docker/garage/garage.toml garage
 
-# 6. Remove images no container uses that are older than a week (each deploy adds two).
-#    Rollback to an older commit still works: deploy pulls its images from GHCR again.
-docker image prune -af --filter "until=168h" >/dev/null
+# 6. Remove OUR older images (each deploy adds two). Kept: this commit's and the previous one's,
+#    so a rollback to the previous commit needs no download (older ones pull from GHCR again).
+#    Only urconnections-* images: the server is shared with other projects, and their images
+#    (and their rollbacks) are theirs to manage, so no global `docker image prune` here.
+#    `docker image rm` refuses an image a container still uses, hence `|| true`.
+prefix=$(sed -n 's/^IMAGE_PREFIX=//p' .env.prod)
+for app in api web; do
+  docker image ls --format '{{.Repository}}:{{.Tag}}' "${prefix}urconnections-$app" \
+    | grep -v -e ":$SHA\$" -e ":$OLD\$" \
+    | xargs -r docker image rm >/dev/null 2>&1 || true
+done
 
 echo "deploy: $SHA is live"

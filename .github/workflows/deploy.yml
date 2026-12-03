@@ -40,7 +40,7 @@ jobs:
 
       # Image names must be lowercase; the owner "Abdelrahman-Elshafey" isn't.
       # The owner is part of the image name: if the GitHub account is renamed, the images move
-      # to the new name and IMAGE_PREFIX in the server's .env.prod must follow (SERVER_SETUP.md §12).
+      # to the new name and IMAGE_PREFIX in the server's .env.prod must follow (SERVER_SETUP.md §4).
       - id: owner
         run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
 
@@ -87,6 +87,7 @@ jobs:
           # The server ignores the command and runs scripts/deploy.sh; the commit id is its input.
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "$GITHUB_SHA"
 
-      # From outside, through Caddy and HTTPS, the way a visitor reaches the site.
+      # From outside, the way a visitor reaches the site: DNS → the server's edge (HTTPS) →
+      # our gateway → api → postgres. So it also checks the edge and the network between them.
       - name: Smoke test
         run: curl -fsS --retry 10 --retry-all-errors --retry-delay 3 https://urconnections.aelshafey.com/api/health

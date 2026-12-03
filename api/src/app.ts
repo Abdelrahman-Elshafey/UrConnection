@@ -31,12 +31,16 @@ export function createApp(deps: AppDeps): Express {
   // Don't advertise "X-Powered-By: Express" (free information for attackers).
   app.disable("x-powered-by");
 
-  // In production Caddy sits in front of the API; trust its X-Forwarded-* headers
-  // (one proxy hop) so req.ip is the real client IP, which the rate limits count by.
-  app.set("trust proxy", 1);
+  // SECURITY: the client IP, which the rate limits count by. In production two proxies sit in
+  // front of the API: the server's edge (HTTPS) → our gateway (Caddyfile) → api. The edge
+  // writes the visitor's address into X-Forwarded-For and the gateway appends the edge's, so
+  // the header reads "<visitor>, <edge>" and the connection itself comes from the gateway.
+  // Trusting exactly 2 hops makes req.ip the address the edge wrote. Anything further left
+  // was sent by the visitor and may be forged; 1 would give every visitor the edge's address.
+  app.set("trust proxy", 2);
 
   // SECURITY: helmet sets protective HTTP headers (nosniff, frame-ancestors, ...).
-  // HSTS is left to Caddy (Caddyfile), which knows whether this is a real domain; two
+  // HSTS is left to the server's edge, which does HTTPS (not sent for localhost); two
   // differing Strict-Transport-Security headers on API responses would only confuse.
   app.use(helmet({ strictTransportSecurity: false }));
 
