@@ -55,8 +55,30 @@ describe("security headers", () => {
     const res = await request(createApp(dbUp)).get("/api/health");
     expect(res.headers["x-powered-by"]).toBeUndefined();
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
-    // Caddy sends HSTS for the whole site; the API must not add a second, different one.
+    // The server's edge sends HSTS for the whole site; the API must not add a second, different one.
     expect(res.headers["strict-transport-security"]).toBeUndefined();
+  });
+});
+
+describe("client IP behind the edge and the gateway (trust proxy 2)", () => {
+  // In production: visitor → edge → gateway → api. The edge writes the visitor's address into
+  // X-Forwarded-For, the gateway appends the edge's; Supertest's own connection plays the gateway.
+  // Register is limited to 10 per IP per hour, and the limiter runs before validation, so an
+  // empty body (400) still counts: no database needed.
+  const EDGE = "172.20.0.2";
+  const register = (app: ReturnType<typeof createApp>, forwardedFor: string) =>
+    request(app).post("/api/auth/register").set("Origin", ORIGIN).set("X-Forwarded-For", forwardedFor).send({});
+
+  it("counts the visitor the edge saw, not a proxy, and ignores forged entries", async () => {
+    const app = createApp(dbUp);
+    for (let i = 0; i < 10; i++) {
+      expect((await register(app, `203.0.113.7, ${EDGE}`)).status).toBe(400);
+    }
+    expect((await register(app, `203.0.113.7, ${EDGE}`)).status).toBe(429);
+    // The same visitor putting a fake address in front doesn't get a fresh counter.
+    expect((await register(app, `198.51.100.1, 203.0.113.7, ${EDGE}`)).status).toBe(429);
+    // Another visitor behind the same proxies has a counter of their own.
+    expect((await register(app, `198.51.100.1, ${EDGE}`)).status).toBe(400);
   });
 });
 

@@ -1,0 +1,14 @@
+# Stand-in for the server's edge, for `npm run prod:up` on your computer only (compose.prod.yml,
+# profile "local-edge"). On the server this job belongs to the server's own edge Caddy
+# (repo aelshafey-server), which does the same for the real domain with Let's Encrypt.
+#
+# The edge does only what belongs with HTTPS; routes and security headers are the gateway's
+# (../../Caddyfile). For "localhost" Caddy signs certificates with its own local certificate
+# authority, so browsers warn until you trust its root (README, "Production stack on your computer").
+# No HSTS here: sent for localhost, browsers would force HTTPS on the dev server too.
+
+localhost {
+	# The gateway drops its own Server header; this Caddy would add one again on the way out.
+	header -Server
+	reverse_proxy urconnections-gateway:80
+}

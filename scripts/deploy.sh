@@ -69,7 +69,7 @@ restart_if_changed() {
     dc restart "$2"
   fi
 }
-restart_if_changed Caddyfile caddy
+restart_if_changed Caddyfile gateway
 restart_if_changed docker/backup/backup.sh backup
 restart_if_changed docker/backup/offsite.sh offsite
 restart_if_changed docker/garage/garage.toml garage
