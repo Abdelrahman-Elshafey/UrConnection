@@ -22,7 +22,7 @@ Visitor opens https://urconnections.aelshafey.com
 | Folder | `~/apps/urconnections` (this repo, detached at the deployed commit) | Each project has its own folder and stack |
 | Compose project | `urconnections-prod` (`compose.prod.yml`) | Containers and volumes never mix with other stacks |
 | Published ports | **none** | Only the edge publishes ports on the server. Docker bypasses ufw, so a port published here would be open to the internet |
-| Edge network | `edge-urconnections`, external, created by hand; our gateway joins it as `urconnections-gateway` | Shared only with the edge, so other projects can't reach us (and we can't reach them) |
+| Edge network | `edge-urconnections`, external, created by hand (`scripts/deploy.sh` also creates it if missing); our gateway joins it as `urconnections-gateway` | Shared only with the edge, so other projects can't reach us (and we can't reach them) |
 | Edge site | `caddy/sites/urconnections.caddy` in aelshafey-server | The edge's only knowledge of us: this hostname → `urconnections-gateway:80` |
 
 ---

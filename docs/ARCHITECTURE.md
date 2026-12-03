@@ -27,7 +27,7 @@ scripts/gen-prod-env.js     # npm run prod:env: .env.prod from the template with
 .gitattributes              # *.sh keep LF line endings (they run in Linux containers)
 .github/workflows/ci.yml    # on push to dev/stage-*, every PR (and called by deploy.yml): npm ci → npm audit (prod deps) → lint → typecheck → test → test:db (Postgres service) → build
 .github/workflows/deploy.yml # on push to main: ci.yml → build api + web images → GHCR (tag = commit) → SSH → scripts/deploy.sh → smoke test
-scripts/deploy.sh           # runs ON THE SERVER (forced command of the deploy key): checkout commit → backup → pull → up --wait → restart changed mounts → prune
+scripts/deploy.sh           # runs ON THE SERVER (forced command of the deploy key): checkout commit → edge network if missing → backup → pull → up --wait → restart changed mounts → prune
 eslint.config.js            # one flat config for the repo: JS + typescript-eslint + react-hooks (web/src only)
 .agents/rules/              # owner's standing rules: general-rules.md, auth-implmentation.md, style-guide.md
 docs/                       # this file, CODE_AUDIT, MASTER_PLAN (the plan and its history), SERVER_SETUP (running the app on the server; the server itself: repo aelshafey-server)
@@ -332,7 +332,7 @@ browser ──https──▶ edge ──http──▶ gateway :80 ─┬─ /api
      (the server's, repo           (Caddyfile) ├─ /media/* ─▶ garage:3902 (website endpoint)  └─▶ garage:3900 (S3 API)
       aelshafey-server)                        └─ the rest ─▶ web:8080 (nginx, built React app)
 ```
-- **No published ports.** The server's **edge** (a Caddy that belongs to the server, not to this project) owns 80/443, does HTTPS and sends `urconnections.aelshafey.com` to `urconnections-gateway:80`. It reaches our gateway over the Docker network `edge-urconnections` (external: created by hand on the server, by `npm run prod:up` locally), which nothing else of ours joins. Every other service is reachable only on the project's private Docker network, by service name. Project name `urconnections-prod`, so containers and volumes never mix with the dev ones.
+- **No published ports.** The server's **edge** (a Caddy that belongs to the server, not to this project) owns 80/443, does HTTPS and sends `urconnections.aelshafey.com` to `urconnections-gateway:80`. It reaches our gateway over the Docker network `edge-urconnections` (external: created by hand on the server, and by `scripts/deploy.sh` if missing; by `npm run prod:up` locally), which nothing else of ours joins. Every other service is reachable only on the project's private Docker network, by service name. Project name `urconnections-prod`, so containers and volumes never mix with the dev ones.
 - **Our side vs the edge's side**: the edge knows only the hostname → gateway; everything app-specific (paths, CSP and other headers, compression) is in our `Caddyfile`, so it changes with a normal deploy.
 - **On your computer** `npm run prod:up` adds `--profile local-edge`: the `local-edge` service plays the server's edge on `https://localhost` (127.0.0.1 only), so the chain and its 2 proxy hops are the same as live.
 - **Start order** (`depends_on` conditions): postgres healthy → `migrate` (`node dist/db/migrate.js latest`) exits 0 → api starts (also waits for garage healthy) → api + web healthy → gateway (→ local-edge on your computer). `backup` also waits for `migrate`, so its first dump already has the schema.

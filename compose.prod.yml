@@ -223,8 +223,9 @@ volumes:
 
 networks:
   # Shared only with the server's edge (one such network per project, so projects can't reach
-  # each other). Created once by hand on the server (`docker network create edge-urconnections`)
-  # and by `npm run prod:up` on your computer: no stack owns it, so `down` never removes it.
+  # each other). Created by hand on the server (`docker network create edge-urconnections`; also
+  # by scripts/deploy.sh if missing) and by `npm run prod:up` on your computer: no stack owns it,
+  # so `down` never removes it.
   edge:
     name: edge-urconnections
     external: true

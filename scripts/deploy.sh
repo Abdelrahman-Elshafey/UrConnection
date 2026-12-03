@@ -39,6 +39,12 @@ SHA="$3"
 echo "deploy: $OLD -> $SHA"
 grep -q '^IMAGE_PREFIX=' .env.prod || { echo "deploy: set IMAGE_PREFIX in .env.prod" >&2; exit 1; }
 
+# 0. The network shared with the server's edge (external in compose.prod.yml: compose won't
+#    create it, and `up` fails without it). Normally created by hand when the project joined
+#    the server; created here too, before anything changes, so a missing network can't fail a
+#    release half-way. A plain `docker network create` (no compose labels): no stack owns it.
+docker network inspect edge-urconnections >/dev/null 2>&1 || docker network create edge-urconnections >/dev/null
+
 # 1. A backup before anything changes: new migrations may alter the schema.
 dc exec -T backup sh /backup.sh once </dev/null
 
