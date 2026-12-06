@@ -9,6 +9,7 @@ import { getPlatform } from "../../../lib/platforms";
 import { revealOnScroll } from "../../../lib/motion";
 import { useUser } from "../../auth/hooks/useUser";
 import { useRecordGroupOpen } from "../hooks/useRecordGroupOpen";
+import { isOpenCountShown } from "../utils/groupOpens";
 
 interface GroupCardProps {
   group: Group;
@@ -22,6 +23,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
   const { data: user } = useUser();
   const { t, tn } = useT();
   const recordOpen = useRecordGroupOpen();
+  const showOpens = isOpenCountShown(open_count);
   const location = formatLocation({ city, country });
   const owner = isOwner(user, group);
   const navigate = useNavigate();
@@ -94,7 +96,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
         <span className="sr-only">: {title}</span>
       </a>
 
-      {(location || owner || open_count > 0) && (
+      {(location || owner || showOpens) && (
         <div className="flex items-center gap-2 border-t border-black/10 pb-0.5 pt-4 dark:border-white/10">
           {location && (
             <p className="flex min-w-0 items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -104,7 +106,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
           )}
 
           {/* Social proof, kept honest: people who opened the link here, not the chat's members. */}
-          {open_count > 0 && (
+          {showOpens && (
             <p title={tn("groups.card.openedFull", open_count)} className="ml-auto flex shrink-0 items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">
               <FiUsers aria-hidden className="h-3 w-3 shrink-0" />
               <span aria-hidden>{tn("groups.card.opened", open_count)}</span>
@@ -113,7 +115,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
           )}
 
           {owner && (
-            <Link to={`/groups/${id}/edit`} aria-label={t("groups.card.edit", { title })} className={`-my-3.5 -mr-3.5 ${open_count > 0 ? "" : "ml-auto "}shrink-0 p-3.5 text-gray-500 dark:text-gray-400 transition-colors hover:text-accent`}>
+            <Link to={`/groups/${id}/edit`} aria-label={t("groups.card.edit", { title })} className={`-my-3.5 -mr-3.5 ${showOpens ? "" : "ml-auto "}shrink-0 p-3.5 text-gray-500 dark:text-gray-400 transition-colors hover:text-accent`}>
               <FiEdit2 aria-hidden className="h-4 w-4" />
             </Link>
           )}

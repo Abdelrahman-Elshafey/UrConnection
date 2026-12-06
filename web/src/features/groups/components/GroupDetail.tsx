@@ -14,6 +14,7 @@ import { getPlatform } from "../../../lib/platforms";
 import { useUser } from "../../auth/hooks/useUser";
 import { useGroup } from "../hooks/useGroup";
 import { useRecordGroupOpen } from "../hooks/useRecordGroupOpen";
+import { isOpenCountShown } from "../utils/groupOpens";
 import DeleteGroupDialog from "./DeleteGroupDialog";
 
 /** /groups/:groupId: everything about one group, and the link to join it. */
@@ -74,13 +75,14 @@ export default function GroupDetail() {
                 <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.platform")}</dt>
                 <dd className="text-xl font-bold text-ink dark:text-ink-dark">{getPlatform(platform).label}</dd>
               </div>
-              {/* People who opened the link here: not the chat's members, which we can't know. */}
-              <div className="flex flex-col gap-1">
-                <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.opens")}</dt>
-                <dd className="text-xl font-bold text-ink dark:text-ink-dark">
-                  {open_count > 0 ? tn("groups.detail.opensPeople", open_count) : t("groups.detail.opensNone")}
-                </dd>
-              </div>
+              {/* People who opened the link here: not the chat's members, which we can't know.
+                  Hidden below 3, like on the card. */}
+              {isOpenCountShown(open_count) && (
+                <div className="flex flex-col gap-1">
+                  <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.opens")}</dt>
+                  <dd className="text-xl font-bold text-ink dark:text-ink-dark">{tn("groups.detail.opensPeople", open_count)}</dd>
+                </div>
+              )}
             </dl>
 
             <div className="mt-10 lg:mt-16">

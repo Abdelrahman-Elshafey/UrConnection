@@ -127,7 +127,7 @@ export const en = {
       edit: "Edit {title}",
       // "N opened via UrConnections" (POST /api/groups/:id/opens): people who opened the link from
       // our site, NOT the chat's members (we can't know those). Short on the card; the full
-      // sentence is read by screen readers and shown as a tooltip. Hidden while 0.
+      // sentence is read by screen readers and shown as a tooltip. Shown from 3 on (groupOpens.ts).
       opened_one: "{count} opened",
       opened_other: "{count} opened",
       openedFull_one: "1 person opened this via UrConnections",
@@ -143,7 +143,6 @@ export const en = {
       opens: "Opened via UrConnections",
       opensPeople_one: "1 person",
       opensPeople_other: "{count} people",
-      opensNone: "No one yet",
       edit: "Edit Group",
       delete: "Delete Group",
     },

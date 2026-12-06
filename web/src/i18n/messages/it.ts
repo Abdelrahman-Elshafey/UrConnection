@@ -122,7 +122,6 @@ export default {
       opens: "Aperto tramite UrConnections",
       opensPeople_one: "1 persona",
       opensPeople_other: "{count} persone",
-      opensNone: "Ancora nessuno",
       edit: "Modifica gruppo",
       delete: "Elimina gruppo",
     },
