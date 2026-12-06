@@ -1,21 +1,27 @@
-import { AVATAR_MAX_BYTES, profileUpdateSchema, type MeResponse, type MyGroupsResponse } from "@urconnections/shared";
+import { AVATAR_MAX_BYTES, deleteAccountSchema, profileUpdateSchema, type MeResponse, type MyGroupsResponse } from "@urconnections/shared";
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
 import { randomUUID } from "node:crypto";
+import { config } from "../../config";
 import { HttpError } from "../../lib/errors";
+import type { Mailer } from "../../lib/mailer";
 import { checkCity } from "../../lib/places";
 import { byUser, HOUR, limitRequests } from "../../lib/rateLimit";
 import type { Storage } from "../../lib/storage";
 import { parseOrThrow } from "../../lib/validate";
+import { clearSessionCookie } from "../auth/cookies";
+import { verifyPassword } from "../auth/passwords";
 import { requireAuth, signedInUser, unauthenticated } from "../auth/session.middleware";
 import type { GroupsRepository } from "../groups/groups.repository";
 import { InvalidImageError, toAvatarWebp } from "./avatarImage";
+import { accountDeletedMessage } from "./emails";
 import type { UsersRepository } from "./users.repository";
 
 export interface UsersDeps {
   users: UsersRepository;
   groups: GroupsRepository;
   storage: Storage;
+  mailer: Mailer;
 }
 
 /**
@@ -56,11 +62,12 @@ const receiveAvatar: RequestHandler = (req, res, next) => {
  * GET    /api/users/me/groups   the groups you own, newest first
  * PUT    /api/users/me/avatar   upload or replace your picture (multipart, field "avatar")
  * DELETE /api/users/me/avatar   remove your picture
+ * DELETE /api/users/me          delete your account { confirmation: password, or email if Google-only }
  *
  * SECURITY: there is deliberately no /api/users/:id. "Me" always comes from the
  * session, never from the request, so nobody can read or edit someone else's data.
  */
-export function usersRouter({ users, groups, storage }: UsersDeps): Router {
+export function usersRouter({ users, groups, storage, mailer }: UsersDeps): Router {
   const router = Router();
 
   // Image processing costs CPU: cap uploads per user (created per app, so tests start fresh).
@@ -69,6 +76,16 @@ export function usersRouter({ users, groups, storage }: UsersDeps): Router {
     windowMs: HOUR,
     key: byUser,
     message: "Too many picture changes. Please try again later.",
+  });
+
+  // SECURITY: a stolen session must not become a way to guess the password: 5 wrong
+  // confirmations per hour per account, then 429 (successful deletions don't count).
+  const deleteFailuresPerUser = limitRequests({
+    limit: 5,
+    windowMs: HOUR,
+    key: byUser,
+    onlyFailures: true,
+    message: "Too many wrong attempts. Please try again later.",
   });
 
   /** Deletes an object that is no longer used. A failure only leaves an orphan file, so log and carry on. */
@@ -129,6 +146,36 @@ export function usersRouter({ users, groups, storage }: UsersDeps): Router {
     if (!result) throw unauthenticated();
     if (result.previousKey) await deleteQuietly(result.previousKey, req.log);
     res.json({ user: result.user } satisfies MeResponse);
+  });
+
+  router.delete("/me", requireAuth, deleteFailuresPerUser, async (req, res) => {
+    const { confirmation } = parseOrThrow(deleteAccountSchema, req.body);
+    const user = signedInUser(req);
+
+    // SECURITY: re-authentication. Being signed in only proves someone has this browser; the
+    // password (or, for a Google-only account, its email address) proves it's the owner.
+    const passwordHash = await users.getPasswordHash(user.id);
+    if (passwordHash === undefined) throw unauthenticated(); // deleted meanwhile
+    if (passwordHash) {
+      if (!(await verifyPassword(passwordHash, confirmation))) {
+        throw new HttpError(403, "wrong_password", "That password is not correct.");
+      }
+    } else if (confirmation.trim().toLowerCase() !== user.email.toLowerCase()) {
+      throw new HttpError(403, "wrong_email", "That email address doesn't match this account.");
+    }
+
+    const deleted = await users.delete(user.id);
+    if (!deleted) throw unauthenticated();
+    // The session row is gone with the account (cascade); this removes the cookie as well.
+    clearSessionCookie(res);
+    req.log.info({ userId: user.id }, "account deleted"); // the id only: no personal data in logs
+
+    // After the database step: a failure here only leaves an unused file or a missing email.
+    if (deleted.avatarKey) await deleteQuietly(deleted.avatarKey, req.log);
+    await mailer
+      .send(accountDeletedMessage(deleted.email, new URL(config.APP_ORIGIN).origin))
+      .catch((err) => req.log.error({ err }, "account deleted email failed"));
+    res.status(204).end();
   });
 
   return router;

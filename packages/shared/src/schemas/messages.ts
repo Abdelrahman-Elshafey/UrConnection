@@ -40,6 +40,8 @@ export const VALIDATION_MESSAGES = {
   phoneMax: "Phone number is too long.",
   reportReasonRequired: "Please choose a reason",
   reportNoteMax: "Details are too long (max 300 characters)",
+  confirmationRequired: "Please fill this in to confirm.",
+  confirmationMax: "This is too long.",
 } as const;
 
 export type ValidationMessageKey = keyof typeof VALIDATION_MESSAGES;

@@ -51,6 +51,7 @@ export {
 } from "./schemas/auth";
 export { VALIDATION_MESSAGES, type ValidationMessageKey } from "./schemas/messages";
 export { meResponseSchema, type User, type MeResponse } from "./schemas/user";
+export { deleteAccountSchema, type DeleteAccountInput } from "./schemas/account";
 export {
   REPORT_REASONS,
   REPORT_NOTE_MAX,
