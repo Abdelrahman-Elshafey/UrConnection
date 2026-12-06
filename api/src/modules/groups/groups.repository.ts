@@ -72,6 +72,17 @@ export const toGroup = ({ hidden_at, created_at, ...row }: GroupRow): Group => (
 /** In LIKE patterns, % and _ are wildcards: escape them so a search for "50%" means "50%". */
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 
+/** More words than this in one search are ignored: each word adds a condition to the query. */
+export const MAX_SEARCH_WORDS = 8;
+
+/**
+ * The search box's text as separate words: "Math  cairo math" → ["math", "cairo"].
+ * Lower-cased only to drop repeats (ILIKE ignores case anyway).
+ */
+export function searchWords(query: string): string[] {
+  return [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, MAX_SEARCH_WORDS);
+}
+
 export function createGroupsRepository(db: Kysely<Database>): GroupsRepository {
   return {
     async list({ query, topic, country, city, platform, cursor, limit }) {
@@ -90,8 +101,11 @@ export function createGroupsRepository(db: Kysely<Database>): GroupsRepository {
       if (platform) q = q.where("platform", "=", platform);
       if (country) q = q.where("country", "=", country);
       if (city) q = q.where("city", "=", city);
-      if (query) {
-        const pattern = `%${escapeLike(query)}%`;
+      // Every word must appear somewhere (title or description), in any order, also inside a
+      // longer word: "math cairo" finds "Cairo math club", "calc" finds "Calculus".
+      // (One pattern for the whole text would need the exact phrase "math cairo".)
+      for (const word of searchWords(query ?? "")) {
+        const pattern = `%${escapeLike(word)}%`;
         q = q.where((eb) => eb.or([eb("title", "ilike", pattern), eb("description", "ilike", pattern)]));
       }
       // Cursor pagination: "the groups that come after the last one you've seen".
