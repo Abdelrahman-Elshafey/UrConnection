@@ -219,6 +219,19 @@ export const en = {
       updated: "Picture updated.",
       removed: "Picture removed.",
     },
+    delete: {
+      title: "Delete account",
+      intro: "Permanently remove your account. This can't be undone.",
+      body: "Your profile, your picture and everything you created will be deleted for good, and you'll be signed out on every device.",
+      groups_one: "This includes your group.",
+      groups_other: "This includes your {count} groups.",
+      button: "Delete account",
+      dialogTitle: "Delete your account?",
+      dialogIntroPassword: "This can't be undone. To confirm, enter your password.",
+      dialogIntroEmail: "This can't be undone. To confirm, type your email address ({email}).",
+      confirm: "Delete for good",
+      done: "Your account was deleted.",
+    },
   },
   auth: {
     back: "Return to Explore",
@@ -360,6 +373,8 @@ export const en = {
     own_group: "You can't report your own group.",
     // The number is REPORTS_PER_DAY in api/src/modules/moderation/reports.routes.ts.
     report_limit: "You can report up to 10 groups a day.",
+    wrong_password: "That password is not correct.",
+    wrong_email: "That email address doesn't match this account.",
     internal_error: "Something went wrong",
     // Not from the API: no JSON answer (API down, proxy error) and no connection at all.
     http_error: "The server isn't responding. Please try again shortly.",

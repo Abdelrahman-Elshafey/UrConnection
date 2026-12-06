@@ -16,6 +16,9 @@ export const userSchema = z.object({
   // Set only by hand in the database (docs/SERVER_SETUP.md); the API checks it on every
   // admin request. The web uses it only to show the Admin link.
   is_admin: z.boolean(),
+  // Whether the account can sign in with a password (false = Google only). Only yes/no, never
+  // the hash: the web uses it to ask for the right thing before deleting the account.
+  has_password: z.boolean(),
   created_at: z.iso.datetime({ offset: true }),
 });
 

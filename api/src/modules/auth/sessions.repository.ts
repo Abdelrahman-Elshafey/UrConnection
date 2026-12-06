@@ -1,7 +1,7 @@
 import type { User } from "@urconnections/shared";
 import { sql, type Kysely } from "kysely";
 import type { Database } from "../../db/types";
-import { QUALIFIED_USER_COLUMNS, toUser } from "../users/users.repository";
+import { QUALIFIED_USER_SELECTION, toUser } from "../users/users.repository";
 
 export interface NewSession {
   idHash: string; // sha256 of the cookie token, never the token itself
@@ -45,7 +45,7 @@ export function createSessionsRepository(db: Kysely<Database>): SessionsReposito
       const row = await db
         .selectFrom("sessions")
         .innerJoin("users", "users.id", "sessions.user_id")
-        .select([...QUALIFIED_USER_COLUMNS, "sessions.expires_at"])
+        .select([...QUALIFIED_USER_SELECTION, "sessions.expires_at"])
         .where("sessions.id_hash", "=", idHash)
         .where("sessions.expires_at", ">", sql<Date>`now()`)
         .executeTakeFirst();

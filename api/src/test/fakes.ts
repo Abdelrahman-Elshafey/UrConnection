@@ -107,6 +107,8 @@ export function fakeDeps(overrides: Partial<AppDeps> = {}): AppDeps {
       markEmailVerified: async () => undefined,
       setPasswordHash: async () => {},
       setAvatarKey: async () => undefined,
+      getPasswordHash: async () => undefined,
+      delete: async () => undefined,
     },
     sessions: {
       create: async () => {},
