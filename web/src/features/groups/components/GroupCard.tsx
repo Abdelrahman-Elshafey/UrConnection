@@ -59,6 +59,12 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
             {t(`topics.${topic}`)}
           </span>
           <PlatformBadge platform={platform} className="min-w-0" />
+          {/* Only on the owner's own cards: nobody else receives a hidden group. */}
+          {group.hidden && (
+            <span className="shrink-0 rounded-full bg-red-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-red-600 dark:text-red-400">
+              {t("moderation.hiddenBadge")}
+            </span>
+          )}
         </div>
 
         {owner && onDelete && (

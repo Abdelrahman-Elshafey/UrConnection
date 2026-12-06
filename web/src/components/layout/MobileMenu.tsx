@@ -112,6 +112,13 @@ export default function MobileMenu({ id, open, onClose }: MobileMenuProps) {
                 {t("nav.createGroup")}
               </Link>
             </li>
+            {user?.is_admin && (
+              <li>
+                <Link to="/admin" className={rowClass}>
+                  {t("nav.admin")}
+                </Link>
+              </li>
+            )}
             {!user && (
               <>
                 <li>

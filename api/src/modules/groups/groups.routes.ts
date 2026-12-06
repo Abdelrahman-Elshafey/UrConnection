@@ -40,7 +40,7 @@ export const GROUPS_PER_DAY = 10;
 export const GUEST_OPENS_PER_NETWORK = 3;
 
 /** The :id URL parameter as a UUID, or a 404 (instead of a 500 from Postgres's uuid cast). */
-function groupId(req: Request): string {
+export function groupId(req: Request): string {
   const id = z.uuid().safeParse(req.params.id);
   if (!id.success) throw notFound();
   return id.data;
@@ -75,6 +75,10 @@ export function groupsRouter({ groups }: GroupsDeps): Router {
   router.get("/:id", async (req, res) => {
     const group = await groups.getById(groupId(req));
     if (!group) throw notFound();
+    // A hidden group (reported or hidden by an admin) exists only for its owner and admins;
+    // for everyone else it's the same 404 as a group that doesn't exist.
+    const viewer = req.user;
+    if (group.hidden && !(viewer && (viewer.id === group.user_id || viewer.is_admin))) throw notFound();
     res.json(group);
   });
 

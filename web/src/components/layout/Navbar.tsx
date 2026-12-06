@@ -41,6 +41,11 @@ export default function Navbar() {
             {user ? (
               <>
                 {/* One link for picture + label (it used to be two links to the same page, B30). */}
+                {user.is_admin && (
+                  <Link to="/admin" className={navText}>
+                    {t("nav.admin")}
+                  </Link>
+                )}
                 <Link to="/profile" className={`flex items-center gap-2 ${navText}`}>
                   <Avatar user={user} />
                   <span>{t("nav.profile")}</span>

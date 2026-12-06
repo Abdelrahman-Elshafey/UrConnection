@@ -92,6 +92,7 @@ describe("POST /api/groups daily limit", () => {
     city: "",
     avatar_url: null,
     email_verified: true,
+    is_admin: false,
     created_at: "2026-01-01T00:00:00.000Z",
   };
   const input = {
@@ -182,6 +183,7 @@ describe("POST /api/groups/:id/opens", () => {
     city: "",
     avatar_url: null,
     email_verified: true,
+    is_admin: false,
     created_at: "2026-01-01T00:00:00.000Z",
   };
 

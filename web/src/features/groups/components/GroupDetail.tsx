@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { BackLink } from "../../../components/ui/BackLink";
 import { Button, ButtonLink } from "../../../components/ui/Button";
 import { NotFound } from "../../../components/ui/NotFound";
+import { Notice } from "../../../components/ui/Notice";
 import { PlatformBadge } from "../../../components/ui/PlatformBadge";
 import { PageSpinner } from "../../../components/ui/Spinner";
 import { useT } from "../../../i18n/i18n";
@@ -12,6 +13,7 @@ import { formatLocation, isOwner } from "../../../lib/format";
 import { pageTitle } from "../../../lib/pageTitle";
 import { getPlatform } from "../../../lib/platforms";
 import { useUser } from "../../auth/hooks/useUser";
+import ReportGroupButton from "../../moderation/components/ReportGroupButton";
 import { useGroup } from "../hooks/useGroup";
 import { useRecordGroupOpen } from "../hooks/useRecordGroupOpen";
 import { isOpenCountShown } from "../utils/groupOpens";
@@ -56,6 +58,15 @@ export default function GroupDetail() {
         <div className="pointer-events-none absolute -bottom-44 -right-44 h-[600px] w-[600px] rounded-full bg-accent opacity-10 blur-[150px] dark:opacity-5" />
       </section>
 
+      {/* Only the owner and admins ever get a hidden group from the API. */}
+      {group.hidden && (
+        <div className="px-6 pt-10">
+          <Notice tone="error" className="mx-auto max-w-7xl">
+            {t("moderation.hiddenNotice")}
+          </Notice>
+        </div>
+      )}
+
       <section className="w-full px-6 py-10 lg:py-16">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-44">
           <div className="space-y-10">
@@ -97,6 +108,12 @@ export default function GroupDetail() {
                 <FiArrowRight aria-hidden className="h-6 w-6 transition-transform group-hover:translate-x-2" />
               </a>
             </div>
+
+            {!group.hidden && (
+              <div className="mt-6">
+                <ReportGroupButton group={group} />
+              </div>
+            )}
 
             {isOwner(user, group) && (
               <div className="mt-10 flex flex-wrap gap-4 border-t border-black/5 pt-6 dark:border-white/10">

@@ -8,7 +8,9 @@ import type { GuestVisitor } from "../../lib/visitorHash";
  * Kysely, so unit tests can pass a fake and only the db tests need Postgres.
  */
 export interface GroupsRepository {
+  /** Visible groups only: a hidden group (migration 0003) never appears in the list. */
   list(query: GroupListQuery): Promise<GroupListResponse>;
+  /** Hidden ones too (`hidden: true`): the route decides who may see it (owner, admins). */
   getById(id: string): Promise<Group | undefined>;
   /** All groups owned by `userId`, newest first. */
   listByOwner(userId: string): Promise<Group[]>;
@@ -38,7 +40,7 @@ export interface GroupsRepository {
 
 // Explicit column list (never `select *`): adding a private column later
 // (e.g. moderation notes) can't leak into API responses by accident.
-const COLUMNS = [
+export const GROUP_COLUMNS = [
   "id",
   "user_id",
   "title",
@@ -49,13 +51,23 @@ const COLUMNS = [
   "country",
   "city",
   "open_count",
+  "hidden_at",
   "created_at",
 ] as const;
 
-type GroupRow = Pick<Selectable<GroupsTable>, (typeof COLUMNS)[number]>;
+const COLUMNS = GROUP_COLUMNS;
 
-/** Database row → API shape. JSON has no Date type, so timestamps become ISO strings. */
-const toGroup = (row: GroupRow): Group => ({ ...row, created_at: row.created_at.toISOString() });
+type GroupRow = Pick<Selectable<GroupsTable>, (typeof GROUP_COLUMNS)[number]>;
+
+/**
+ * Database row → API shape. JSON has no Date type, so timestamps become ISO strings.
+ * Clients only learn *whether* a group is hidden, not when or by whom.
+ */
+export const toGroup = ({ hidden_at, created_at, ...row }: GroupRow): Group => ({
+  ...row,
+  hidden: hidden_at !== null,
+  created_at: created_at.toISOString(),
+});
 
 /** In LIKE patterns, % and _ are wildcards: escape them so a search for "50%" means "50%". */
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
@@ -67,6 +79,7 @@ export function createGroupsRepository(db: Kysely<Database>): GroupsRepository {
       let q = db
         .selectFrom("groups")
         .select(COLUMNS)
+        .where("hidden_at", "is", null) // hidden groups are out of every public list
         .orderBy("id", "desc")
         // One extra row tells us whether another page exists, without a separate count query.
         .limit(limit + 1);
@@ -188,6 +201,7 @@ export function createGroupsRepository(db: Kysely<Database>): GroupsRepository {
           insert into group_opens_by_user (group_id, user_id)
           select id, ${userId}::uuid from groups
           where id = ${groupId} and user_id <> ${userId}  -- the owner's own clicks don't count
+            and hidden_at is null                         -- nor clicks on a hidden group
           on conflict do nothing
           returning group_id
         )
@@ -205,7 +219,7 @@ export function createGroupsRepository(db: Kysely<Database>): GroupsRepository {
         with opened as (
           insert into group_opens_by_guest (group_id, day, visitor_hash, network_hash)
           select id, ${day}::date, ${visitorHash}, ${networkHash} from groups
-          where id = ${groupId}
+          where id = ${groupId} and hidden_at is null
             and (select count(*) from group_opens_by_guest
                  where group_id = ${groupId} and day = ${day}::date and network_hash = ${networkHash}) < ${perNetwork}
           on conflict do nothing

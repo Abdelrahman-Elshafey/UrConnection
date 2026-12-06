@@ -1,5 +1,5 @@
 import type { ColumnType, Generated, Insertable } from "kysely";
-import type { PlatformKey, Topic } from "@urconnections/shared";
+import type { PlatformKey, ReportReason, Topic } from "@urconnections/shared";
 
 /**
  * TypeScript description of the database, hand-written to match the migrations.
@@ -27,6 +27,7 @@ export interface UsersTable {
   country: Generated<string>;
   city: Generated<string>;
   avatar_key: string | null;
+  is_admin: Generated<boolean>; // migration 0003; set only by hand with SQL
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -68,7 +69,22 @@ export interface GroupsTable {
   country: string;
   city: string;
   open_count: Generated<number>; // "N opened via UrConnections" (migration 0002), raised only by recordOpen
+  hidden_at: TimestampNullable; // migration 0003: null = visible
+  hidden_by: string | null; // the admin who hid it; null = hidden by reports (or visible)
   created_at: Timestamp;
+}
+
+/** Reports about groups, reviewed by admins (migration 0003). */
+export interface GroupReportsTable {
+  id: Generated<string>;
+  group_id: string;
+  reporter_id: string;
+  reason: ReportReason; // the CHECK constraint guarantees one of REPORT_REASONS
+  note: Generated<string>;
+  created_at: Timestamp;
+  resolved_at: TimestampNullable;
+  resolved_by: string | null;
+  resolution: "hidden" | "restored" | null;
 }
 
 /** Signed-in visitors who opened a group's link: one row per user and group (migration 0002). */
@@ -98,6 +114,7 @@ export interface Database {
   groups: GroupsTable;
   group_opens_by_user: GroupOpensByUserTable;
   group_opens_by_guest: GroupOpensByGuestTable;
+  group_reports: GroupReportsTable;
 }
 
 // Insert shapes, e.g. NewGroupRow = what you pass to insertInto("groups") (seed and db tests).
