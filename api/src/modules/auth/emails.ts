@@ -5,7 +5,7 @@ const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** One email with a single button-style link, in plain text and simple HTML. */
-function linkEmail(to: string, subject: string, intro: string, buttonText: string, link: string, note: string): MailMessage {
+export function linkEmail(to: string, subject: string, intro: string, buttonText: string, link: string, note: string): MailMessage {
   const href = escapeHtml(link);
   return {
     to,

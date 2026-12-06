@@ -12,10 +12,12 @@ import { googleRouter, type GoogleDeps } from "./modules/auth/google.routes";
 import { loadSession } from "./modules/auth/session.middleware";
 import { groupsRouter, type GroupsDeps } from "./modules/groups/groups.routes";
 import { healthRouter, type HealthDeps } from "./modules/health/health.routes";
+import { adminRouter } from "./modules/moderation/admin.routes";
+import { reportsRouter, type ModerationDeps } from "./modules/moderation/reports.routes";
 import { usersRouter, type UsersDeps } from "./modules/users/users.routes";
 
 /** Everything the app needs from the outside world. Tests pass fakes. */
-export type AppDeps = HealthDeps & GroupsDeps & AuthDeps & GoogleDeps & UsersDeps;
+export type AppDeps = HealthDeps & GroupsDeps & AuthDeps & GoogleDeps & UsersDeps & ModerationDeps;
 
 /**
  * Builds the Express app without starting it. index.ts calls listen();
@@ -73,6 +75,8 @@ export function createApp(deps: AppDeps): Express {
 
   app.use("/api/health", healthRouter(deps));
   app.use("/api/groups", groupsRouter(deps));
+  app.use("/api/groups", reportsRouter(deps)); // POST /api/groups/:id/reports
+  app.use("/api/admin", adminRouter(deps));
   app.use("/api/auth/google", googleRouter(deps));
   app.use("/api/auth", authRouter(deps));
   app.use("/api/users", usersRouter(deps));

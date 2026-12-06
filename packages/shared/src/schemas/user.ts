@@ -13,6 +13,9 @@ export const userSchema = z.object({
   city: z.string(),
   avatar_url: z.string().nullable(), // e.g. "/media/avatars/<id>/<random>.webp"; null = no picture
   email_verified: z.boolean(),
+  // Set only by hand in the database (docs/SERVER_SETUP.md); the API checks it on every
+  // admin request. The web uses it only to show the Admin link.
+  is_admin: z.boolean(),
   created_at: z.iso.datetime({ offset: true }),
 });
 

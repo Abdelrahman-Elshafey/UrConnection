@@ -220,6 +220,29 @@ dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "sele
 
 **On your computer** (`npm run prod:up`): the `local-edge` service (profile `local-edge`, `docker/local-edge/Caddyfile`) stands in for the server's edge on `https://localhost` (127.0.0.1 only), with Caddy's local certificate authority instead of Let's Encrypt. Same chain, same 2 hops, so cookies and rate limits behave as on the server. Checked 2026-12-03: a sign-up with a forged `X-Forwarded-For: 6.6.6.6` stored the address the local edge saw, not the forged one. **On the server** (2026-12-03, after the cutover): the session of a new sign-in stored the owner's real IP, the same one `ifconfig.me` showed.
 
+## 6. Admins (reports, Stage 17)
+
+Admins review reported groups at `/admin` (hide, restore, delete) and get an email when a group is reported for the first time or hidden by reports. **There is no button or API that makes someone an admin**: it's one column in the database (`users.is_admin`), set by hand here, so nobody can promote themselves through the site.
+
+Make an account an admin (sign up on the site first, with a verified email):
+```bash
+read -rp "Account email: " EMAIL
+dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v email="$1" -f -' sh "$EMAIL" <<'SQL'
+update users set is_admin = true where email = :'email' returning email, is_admin;
+SQL
+```
+`:'email'` makes psql quote the value itself (no SQL injection, whatever is typed). The output must show one row; none means no account has that email. It works at once: the API reads `is_admin` with the session on every request, so just reload the site and the **Admin** link appears.
+
+List the admins, or take the role away (also immediate):
+```bash
+dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select email from users where is_admin"' </dev/null
+read -rp "Account email: " EMAIL
+dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v email="$1" -f -' sh "$EMAIL" <<'SQL'
+update users set is_admin = false where email = :'email' returning email, is_admin;
+SQL
+```
+**Audit trail**: every admin action writes a log line with `"audit":true` (who, what, which group): `dc logs api | grep '"audit":true'`. Docker keeps logs only up to its size cap (server `daemon.json`), so this is recent history, not an archive.
+
 ## Learning resources
 
 The general server and networking resources (Linux, SSH, DNS, HTTPS, Docker) are listed in the server's repo (aelshafey-server, `docs/SERVER_SETUP.md`). For this app: [Docker Compose networking](https://docs.docker.com/compose/how-tos/networking/), [Caddy reverse_proxy and trusted proxies](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#defaults), [Express "trust proxy"](https://expressjs.com/en/guide/behind-proxies.html).

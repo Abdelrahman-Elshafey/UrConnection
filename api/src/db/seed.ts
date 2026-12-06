@@ -32,6 +32,7 @@ const USERS: NewUser[] = [
     display_name: "Alice",
     country: "Egypt",
     city: "Cairo",
+    is_admin: true, // the demo admin: try /admin (bob and carol are normal users)
   },
   {
     email: "bob@example.com",
