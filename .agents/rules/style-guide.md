@@ -53,7 +53,7 @@ Build pages from the UI kit in `web/src/components/ui`; colors are the `@theme` 
 - **Cursor**: everything clickable shows the pointer; disabled controls "not allowed".
 
 ## 5. Dark mode
-- Follows the system setting (`prefers-color-scheme`, Tailwind `dark:`). *Planned (audit R7):* a manual toggle.
+- Follows the system setting (`prefers-color-scheme`, Tailwind `dark:`). No manual light/dark toggle (owner decision 2026-12-06, audit R7).
 - A color-space shift, not an inversion: the page background is a very dark grey `#0b0b0c` (`canvas-dark`,
   not pure black: white text on #000 seems to glow); glass surfaces are a faint white tint with a thin light
   border. Elevated surfaces get slightly lighter, never black on black.

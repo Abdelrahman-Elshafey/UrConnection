@@ -110,7 +110,7 @@
 | R4 | [x] | `errorElement` on routes | None. There's also no 404 route. |
 | R5 | [x] | Lazy loading / code-splitting | None. `countries.js` (large) and every page ship in the main chunk. |
 | R6 | [x] | Supabase TS types | The project is JS. The rules mention `auth.service.ts` / `createClient<Database>`. Decide: migrate to TS, or use JSDoc + generated types. **v2 (2026-10-26):** the whole repo is TypeScript (Stage 11); DB types are hand-written in `api/src/db/types.ts`. |
-| R7 | [ ] | Theme toggle (style guide §5) | Only system preference, no manual override. |
+| R7 | [—] | Theme toggle (style guide §5) | Only system preference, no manual override. **Won't do (owner decision, 2026-12-06):** the site follows the device's light/dark setting, and that's enough. |
 | R8 | [x] | Social proof, member count on cards (style guide §5–6) | A chat's real member count can't be known (it lives on the other platform). Done as **"N opened via UrConnections"** (2026-12-06, `feat/group-opens`): on the card and the detail page, from 3 opens on. See the notes below. |
 
 ## O — Over-engineering / simplification
