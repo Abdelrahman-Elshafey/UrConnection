@@ -49,6 +49,7 @@ export const USER_COLUMNS = [
   "city",
   "avatar_key",
   "email_verified_at",
+  "is_admin",
   "created_at",
 ] as const;
 
@@ -68,6 +69,7 @@ export function toUser(row: UserRow): User {
     city: row.city,
     avatar_url: row.avatar_key ? mediaUrl(row.avatar_key) : null, // the DB stores the key; clients get a URL
     email_verified: row.email_verified_at !== null,
+    is_admin: row.is_admin,
     created_at: row.created_at.toISOString(),
   };
 }

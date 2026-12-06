@@ -9,6 +9,7 @@ import { createGoogleOAuth } from "./modules/auth/google";
 import { createOAuthAccountsRepository } from "./modules/auth/oauthAccounts.repository";
 import { createSessionsRepository } from "./modules/auth/sessions.repository";
 import { createGroupsRepository } from "./modules/groups/groups.repository";
+import { createModerationRepository } from "./modules/moderation/moderation.repository";
 import { createUsersRepository } from "./modules/users/users.repository";
 import { logger } from "./lib/logger";
 
@@ -24,6 +25,7 @@ const storage = createS3Storage({
 const app = createApp({
   checkDatabase,
   groups: createGroupsRepository(db),
+  moderation: createModerationRepository(db),
   users: createUsersRepository(db),
   sessions,
   emailTokens: createEmailTokensRepository(db),

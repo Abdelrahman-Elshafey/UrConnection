@@ -60,6 +60,7 @@ api/                        # @urconnections/api: Express 5 + TypeScript. Dev: t
   src/lib/errors.ts         # HttpError(status, code, message, details?) + ErrorBody shape
   src/lib/validate.ts       # parseOrThrow(schema, input): typed value or 400 invalid_request with per-field details
   src/lib/rateLimit.ts      # limitRequests({ limit, windowMs, key, onlyFailures, handler }) + byIp / byUser / byEmail, HOUR / MINUTE; JSON 429 by default
+  src/lib/visitorHash.ts    # createVisitorHasher: guests as HMAC(daily in-memory salt, IP + User-Agent) / HMAC(…, IP); looksLikeBot ("opened via UrConnections", Stage 17)
   src/lib/mailer.ts         # Mailer interface + createSmtpMailer (nodemailer; Mailpit in dev)
   src/lib/storage.ts        # Storage interface (put/delete) + createS3Storage (AWS SDK, path style) + enableWebsiteAccess + mediaUrl(key) = /media/<key>
   src/lib/places.ts         # checkCity({ country, city }): the city must be in that country's list (400 otherwise); groups, register, profile
@@ -72,12 +73,17 @@ api/                        # @urconnections/api: Express 5 + TypeScript. Dev: t
   src/modules/groups/groups.routes.test.ts # HTTP layer with a fake repository: validation, 400/404, response shape
   src/modules/groups/groups.db.test.ts     # real Postgres: every filter, search escaping, pagination, detail
   src/modules/groups/groups.write.db.test.ts  # two users: create/edit/delete ownership, fixed link/platform, my groups
+  src/modules/moderation/moderation.repository.ts  # report (transaction + FOR UPDATE: count open reports, hide at REPORTS_TO_HIDE) / reviewQueue / hide / restore / deleteGroup / adminEmails
+  src/modules/moderation/reports.routes.ts # POST /api/groups/:id/reports (requireAuth + requireVerified, REPORTS_PER_DAY, emails admins on the 1st report and the auto-hide); REPORTS_TO_HIDE = 3
+  src/modules/moderation/admin.routes.ts   # /api/admin/* behind requireAdmin (404 for everyone else): review list, hide / restore / delete, one audit log line per action
+  src/modules/moderation/emails.ts         # reportNotice: "Group reported" / "Hidden after reports" (linkEmail, escaped)
+  src/modules/moderation/moderation.db.test.ts  # real Postgres: who may report, once per person, daily limit, emails, auto-hide (also 3 reports at once), admin 404s, restore/hide/delete
   src/modules/auth/passwords.ts            # argon2id hashPassword / verifyPassword + DUMMY_HASH (timing-safe login)
   src/modules/auth/tokens.ts               # newSessionToken() (32 random bytes) + hashToken() (sha256 hex)
   src/modules/auth/cookies.ts              # session cookie: sid / __Host-sid, httpOnly, SameSite=Lax, Secure in prod; TTL 30d, renew <15d; google_oauth cookie (state.verifier, 10 min)
   src/modules/auth/startSession.ts         # startSession(): new session row + cookie, drops the old one (rotation); used by every sign-in path
   src/modules/auth/sessions.repository.ts  # create / findValid (join users, DB clock) / extend / delete / deleteAllForUser / deleteExpired
-  src/modules/auth/session.middleware.ts   # loadSession (cookie → req.user, sliding renewal), requireAuth (401), requireVerified (403), signedInUser(req) (typed user or 401), unauthenticated()
+  src/modules/auth/session.middleware.ts   # loadSession (cookie → req.user, sliding renewal), requireAuth (401), requireVerified (403), requireAdmin (users.is_admin, else 404), signedInUser(req) (typed user or 401), unauthenticated()
   src/modules/auth/emailTokens.repository.ts  # issue (cancels older) / consume (one atomic UPDATE: unused + unexpired + purpose)
   src/modules/auth/emails.ts               # verifyEmailMessage / resetPasswordMessage (text + escaped HTML)
   src/modules/auth/google.ts               # GoogleOAuth interface + createGoogleOAuth (arctic: PKCE URL, code exchange) + parseGoogleClaims (iss/aud/email_verified)
@@ -154,7 +160,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         ConfirmDialog.tsx   # native <dialog> + showModal(): focus trap, Escape, backdrop click (padding on an inner div, so clicks inside never count as backdrop)
         toast/              # ToastProvider (aria-live region, 3.5 s) + useToast() (React 19 use(context)) + toastContext
     lib/
-      apiClient.ts          # apiGet / apiSend / apiSendNoContent: same-origin fetch (cookie sent), JSON or FormData body, zod-validated JSON; ApiError (status, code, details) + isNotFound; a failed connection throws NetworkError (not the browser's TypeError)
+      apiClient.ts          # apiGet / apiSend / apiSendNoContent: same-origin fetch (cookie sent), JSON or FormData body, optional `keepalive`, zod-validated JSON; ApiError (status, code, details) + isNotFound; a failed connection throws NetworkError (not the browser's TypeError)
       apiClient.test.ts     # `npm test`: NetworkError on a failed fetch, AbortError passes through, error details kept
       queryClient.ts        # shared QueryClient (staleTime 60s, no refetch on focus, no retry on 4xx); also used by route loaders
       formResolver.ts       # formResolver(schema): zodResolver whose form values may also be "" (empty selects before a choice)
@@ -181,7 +187,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         components/ResetPasswordPage.tsx  # /reset-password?token=
         components/VerifyEmailBanner.tsx  # under the nav for signed-in, unverified users; Resend email
       groups/
-        api/groupsApi.ts              # all via our API: getGroups, getGroupById, getMyGroups, createGroup, updateGroup, deleteGroup
+        api/groupsApi.ts              # all via our API: getGroups, getGroupById, getMyGroups, createGroup, updateGroup, deleteGroup, recordGroupOpen (keepalive)
         api/queryKeys.ts              # groupKeys factory: all / lists / list(filters) / mine / detail
         hooks/useGroups.ts            # useInfiniteQuery over getGroups: pages + fetchNextPage, keepPreviousData
         hooks/useGroupFilters.ts      # filters from/to the URL; saved search (per person, drops stale ones); what the location answer does to the URL: preset on a first visit, or added to the current filters after a later "yes"
@@ -192,6 +198,8 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         hooks/useUpdateGroup.ts       # PATCH → storeSavedGroup
         hooks/groupCache.ts           # storeSavedGroup(queryClient, group): cache its detail + invalidate every group list
         hooks/useDeleteGroup.ts       # DELETE → remove detail, invalidate lists (errors shown by the caller)
+        hooks/useRecordGroupOpen.ts   # "Connect now" click → POST …/opens, fire and forget (no cache update, errors silent); guests only once per browser
+        utils/groupOpens.ts           # claimGuestOpen (localStorage list of counted group ids, max 200) + isOpenCountShown (from 3 on)
         hooks/useUserLocation.ts      # USER_LOCATION_QUERY_KEY ['userLocation']: ipapi.co → a COUNTRY_LIST country + city (cached via locationStorage, 6 h), never throws; forgetLocationData(queryClient) (switchUser)
         utils/locationStorage.ts      # all stored location data (localStorage): LOCATION_MEMORY_MS (6 h), locationOwner(userId) ("guest" or the id), read/saveLocationConsent(owner) ("yes" | "no" | null = not asked / expired / someone else's), readCachedLocation / cacheLocation, forgetLocation()
         utils/savedSearch.ts          # read/saveSearch(owner), hasStaleSavedSearch(owner): last home search per tab and person, max 6 h ("" = user cleared filters); lookup() → none | stale | valid
@@ -210,6 +218,12 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         components/ProfilePage.tsx    # /profile: Account Information section + "Your Groups" grid, 8 at a time + "Load more" (GROUPS_STEP; DeleteGroupDialog)
         components/ProfileDetails.tsx # read view ⇄ edit form (profileSchema); form filled only on "Edit" (B22); toast on save
         components/ProfileAvatar.tsx  # picture + upload/remove with toasts; quick type/size check (AVATAR_MIME_TYPES, AVATAR_MAX_BYTES)
+      moderation/
+        api/moderationApi.ts          # reportGroup; admin: getReviewQueue, hideGroup, restoreGroup, adminDeleteGroup
+        api/queryKeys.ts              # adminKeys ['admin', 'reports']; removed by switchUser
+        hooks/useReportGroup.ts · useReviewQueue.ts (staleTime 0) · useAdminAction.ts (hide/restore/delete → invalidate admin + groups)
+        components/ReportGroupButton.tsx  # quiet "Report this group" on GroupDetail (not for the owner; guests get "Sign in to report"); ConfirmDialog with reason + optional note (reportGroupSchema)
+        components/AdminPage.tsx      # /admin (lazy, loader requireAdmin): every reported or hidden group with its reports, the link as text; Restore / Dismiss, Hide / Keep hidden, Delete (asks first)
         api/avatarApi.ts              # uploadAvatar(file) = PUT multipart, removeAvatar() = DELETE; both return the updated user
         hooks/useAvatar.ts            # useUploadAvatar, useRemoveAvatar → the returned user goes into ['session'] (useSetUser)
         hooks/useUpdateProfile.ts     # PATCH /api/users/me → setQueryData(SESSION_QUERY_KEY, user)
@@ -223,7 +237,10 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
 - **Endpoints so far:**
   - `GET /api/health`
   - `GET /api/groups?query&topic&country&city&platform&cursor&limit`: newest first, `{ items, nextCursor }`. limit 1–50 (default 20); bad values → 400 with `details`
-  - `GET /api/groups/:id`: one group; unknown or malformed id → 404
+  - `GET /api/groups/:id`: one group; unknown or malformed id → 404. Every group carries `open_count` ("N opened via UrConnections")
+  - `POST /api/groups/:id/opens` → always 204 (no login; Origin check; 100/h per IP): sent when "Connect now" is clicked. Counts a signed-in visitor once per group ever (never the owner), a guest once per day by anonymous hash, at most 3 guests per network per group per day (`GUEST_OPENS_PER_NETWORK`); bots (by User-Agent) don't count. See "Opened via UrConnections" below
+  - `POST /api/groups/:id/reports` `{ reason, note? }` → 204 (signed in + verified email; 400 own_group; 404 hidden or unknown; 429 report_limit after 10 a day; twice = counted once). The 3rd open report from different accounts hides the group
+  - `GET /api/admin/reports` → `{ items: [{ group, reports }] }` · `POST /api/admin/groups/:id/hide` · `/restore` → 204 · `DELETE /api/admin/groups/:id` → 204. **Admins only: everyone else gets 404.** A hidden group is a 404 for everyone except its owner and admins (`GET /api/groups/:id` returns it to them with `hidden: true`; lists never include it)
   - `POST /api/auth/register` → 201 `{ user }` + session cookie (409 email_taken, 400 policy) · `POST /api/auth/login` → 200 `{ user }` (401 invalid_credentials, 429) · `POST /api/auth/logout` → 204 · `GET /api/auth/me` → `{ user | null }` (no-store)
   - `PATCH /api/users/me` → `{ user }` (401 without a session; a city outside its country → 400) · `GET /api/users/me/groups` → `{ items }`
   - `PUT /api/users/me/avatar` (multipart field `avatar`) → `{ user }` (400 invalid_image / invalid_upload, 413 file_too_large, 429) · `DELETE /api/users/me/avatar` → `{ user }`
@@ -243,6 +260,7 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 │       ├── groups/:groupId/edit  EditGroupPage  lazy · loader: requireAuth
 │       ├── create             CreateGroupPage   lazy · loader: requireAuth  (no session → /login?next=/create)
 │       ├── profile            ProfilePage       lazy · loader: requireAuth
+│       ├── admin              AdminPage         lazy · loader: requireAdmin (no session → /login; not an admin → /)
 │       └── *                  NotFound          (any other address)
 ├── "login"                LoginPage         lazy · loader: redirectIfAuth (signed in → ?next= or /)
 ├── "signup"               SignupPage        lazy · loader: redirectIfAuth
@@ -268,19 +286,28 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 | `['groups','mine']` (`groupKeys.mine()`) | `useMyGroups` | `GET /api/users/me/groups` | create/edit/delete (`groupKeys.all`); removed by `switchUser` |
 | `['groups','detail',id]` (`groupKeys.detail`) | `useGroup` | `GET /api/groups/:id` | set by create/edit; removed on its own delete |
 | `['userLocation']` (`USER_LOCATION_QUERY_KEY`) | `useUserLocation` | ipapi.co (localStorage-cached 6 h) | `staleTime` 6 h; removed by `switchUser` and by every new answer |
+| `['admin','reports']` (`adminKeys.queue()`) | `useReviewQueue` | `GET /api/admin/reports` | `staleTime: 0`; invalidated by every admin action; `adminKeys.all` removed by `switchUser` (with any cached hidden group) |
 
 `QueryClient` (`web/src/lib/queryClient.ts`) defaults: `staleTime: 60_000`, `refetchOnWindowFocus: false`, up to 3 retries for network errors and 5xx, none for 4xx.
 
-### v2 database (own Postgres, migration 0001)
+### v2 database (own Postgres, migrations 0001–0003)
 | Table | Key columns | Notes |
 |---|---|---|
 | `users` | `id uuid` (uuidv7), `email citext unique`, `password_hash`, `email_verified_at`, `display_name`, `phone`, `country`, `city`, `avatar_key`, `created_at`, `updated_at` | `updated_at` maintained by a trigger; profile fields default to `''` |
 | `oauth_accounts` | pk `(provider, provider_user_id)`, `user_id` → users | provider ∈ `google` |
 | `sessions` | pk `id_hash` (sha256 hex, CHECKed), `user_id` → users, `expires_at`, `last_seen_at`, `user_agent`, `ip inet` | the raw token is never stored |
 | `email_tokens` | pk `token_hash`, `user_id`, `purpose` ∈ verify/reset, `expires_at`, `used_at` | single use |
-| `groups` | `id uuid` (uuidv7), `user_id` → users, `title`, `description`, `topic`, `platform`, `meeting_link`, `country`, `city`, `created_at` | same CHECKs as the shared zod schema; indexes on user_id, (country, city), topic, platform |
+| `groups` | `id uuid` (uuidv7), `user_id` → users, `title`, `description`, `topic`, `platform`, `meeting_link`, `country`, `city`, `created_at` | same CHECKs as the shared zod schema; indexes on user_id, (country, city), topic, platform. `open_count` (0002) = the total below |
+| `group_opens_by_user` (0002) | pk `(group_id, user_id)`, both cascade | a signed-in visitor opened this group's link (once, ever) |
+| `group_opens_by_guest` (0002) | pk `(group_id, day, visitor_hash)`, `network_hash`; hashes are 32 bytes | today's guests only: earlier days are deleted when the API's salt changes |
+| `group_reports` (0003) | `id`, `group_id` → groups, `reporter_id` → users, `reason` ∈ spam/scam/inappropriate/broken_link/other, `note` ≤ 300, `resolved_at` + `resolved_by` + `resolution` ∈ hidden/restored (both or neither) | **partial unique index**: one *open* report per person per group; index (reporter_id, created_at) for the daily limit |
 
-All foreign keys are `on delete cascade`: deleting a user deletes their groups, sessions, tokens and OAuth links.
+0003 also adds `users.is_admin` (default false, set only by hand: SERVER_SETUP §6) and `groups.hidden_at` + `hidden_by` (null = visible; `hidden_by` null = hidden by the reports).
+
+All foreign keys are `on delete cascade`: deleting a user deletes their groups, sessions, tokens, OAuth links and "opened" rows (the groups' counts stay).
+
+**"Opened via UrConnections" (Stage 17, migration 0002).** We can't know a chat's real members (they're on WhatsApp, Discord, …), so a group shows how many different people opened its link *from our site*, labelled exactly that way, and shown only from 3 on (`OPEN_COUNT_SHOWN_FROM`, card and detail page: "1 opened" discourages and can point at one friend). One SQL statement per click (a CTE: insert the "opened" row `on conflict do nothing`, raise `groups.open_count` only if a row was added) keeps the count atomic and free to read. Guests have no cookie: they're recognised for one UTC day by `HMAC(salt, IP + User-Agent)`, with a random salt that lives only in the API's memory and changes daily, so the stored hashes can't be turned back into IPs (not even from backups) and nobody is followed across days. On top, a guest's **browser** remembers the groups it already counted (`ur_opened_groups` in localStorage, group ids only, never sent; `utils/groupOpens.ts`) and doesn't send those again, so a regular who uses our card as a bookmark counts once, like an account. Trade-offs, accepted by the owner: a guest who clears their storage can count again after a day or an API restart, and someone faking browsers gets at most 3 counts per network per group per day; the total never shrinks (a 30-day window is a later idea, MASTER_PLAN).
+**Reports and admins (Stage 17, migration 0003).** Signed-in accounts with a verified email report a group (a reason, an optional note). The **3rd open report from different accounts hides it at once** (`REPORTS_TO_HIDE`), and it **stays hidden until an admin restores or deletes it**; editing doesn't bring it back. Each report runs in one transaction that locks the group's row (`SELECT … FOR UPDATE`), so reports arriving at the same moment are counted one after another: without the lock the race test failed 1 run in 3. Hiding is a *soft delete* (`hidden_at`), so a wrong decision can be undone. Admins are marked only by hand in the database; the API checks `is_admin` (read with the session on every request) through `requireAdmin`, and answers everyone else 404, so the admin area doesn't reveal itself. The browser's `/admin` route and Admin link are only convenience. Every hidden group stays in the admin's list until it's restored or deleted. Admins are emailed on a group's first report and on an automatic hide; each admin action writes an audit line to the log. The owner sees "Hidden" on their card and a notice on the group page, never who reported it.
 Rules: **never edit a migration that has run**; add `0002_...` and register it in `migrations/index.ts`, then update `types.ts` and the DB tests.
 
 ### Auth flow (own API, Stage 6)

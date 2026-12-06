@@ -1,13 +1,16 @@
 import type { CreateGroupInput, Group, GroupListQuery, GroupListResponse, UpdateGroupInput } from "@urconnections/shared";
 import { sql, type Kysely, type Selectable } from "kysely";
 import type { Database, GroupsTable } from "../../db/types";
+import type { GuestVisitor } from "../../lib/visitorHash";
 
 /**
  * Everything the API can ask about groups. Routes depend on this interface, not on
  * Kysely, so unit tests can pass a fake and only the db tests need Postgres.
  */
 export interface GroupsRepository {
+  /** Visible groups only: a hidden group (migration 0003) never appears in the list. */
   list(query: GroupListQuery): Promise<GroupListResponse>;
+  /** Hidden ones too (`hidden: true`): the route decides who may see it (owner, admins). */
   getById(id: string): Promise<Group | undefined>;
   /** All groups owned by `userId`, newest first. */
   listByOwner(userId: string): Promise<Group[]>;
@@ -22,11 +25,22 @@ export interface GroupsRepository {
   /** Only the editable fields: this method can't change meeting_link or platform at all. */
   updateOwned(id: string, userId: string, values: Required<UpdateGroupInput>): Promise<Group | undefined>;
   deleteOwned(id: string, userId: string): Promise<boolean>;
+  /**
+   * "Opened via UrConnections" (migration 0002). Each returns true if this open counted,
+   * i.e. raised the group's open_count. A missing group simply doesn't count.
+   *
+   * A signed-in visitor counts once per group, ever, and never for their own group.
+   */
+  recordUserOpen(groupId: string, userId: string): Promise<boolean>;
+  /** A guest counts once per visitor hash per day, and at most `perNetwork` guests per network per day. */
+  recordGuestOpen(groupId: string, visitor: GuestVisitor, perNetwork: number): Promise<boolean>;
+  /** Deletes the guest rows of every day before `day` ("YYYY-MM-DD"). */
+  deleteGuestOpensBefore(day: string): Promise<void>;
 }
 
 // Explicit column list (never `select *`): adding a private column later
 // (e.g. moderation notes) can't leak into API responses by accident.
-const COLUMNS = [
+export const GROUP_COLUMNS = [
   "id",
   "user_id",
   "title",
@@ -36,13 +50,24 @@ const COLUMNS = [
   "meeting_link",
   "country",
   "city",
+  "open_count",
+  "hidden_at",
   "created_at",
 ] as const;
 
-type GroupRow = Pick<Selectable<GroupsTable>, (typeof COLUMNS)[number]>;
+const COLUMNS = GROUP_COLUMNS;
 
-/** Database row → API shape. JSON has no Date type, so timestamps become ISO strings. */
-const toGroup = (row: GroupRow): Group => ({ ...row, created_at: row.created_at.toISOString() });
+type GroupRow = Pick<Selectable<GroupsTable>, (typeof GROUP_COLUMNS)[number]>;
+
+/**
+ * Database row → API shape. JSON has no Date type, so timestamps become ISO strings.
+ * Clients only learn *whether* a group is hidden, not when or by whom.
+ */
+export const toGroup = ({ hidden_at, created_at, ...row }: GroupRow): Group => ({
+  ...row,
+  hidden: hidden_at !== null,
+  created_at: created_at.toISOString(),
+});
 
 /** In LIKE patterns, % and _ are wildcards: escape them so a search for "50%" means "50%". */
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
@@ -54,6 +79,7 @@ export function createGroupsRepository(db: Kysely<Database>): GroupsRepository {
       let q = db
         .selectFrom("groups")
         .select(COLUMNS)
+        .where("hidden_at", "is", null) // hidden groups are out of every public list
         .orderBy("id", "desc")
         // One extra row tells us whether another page exists, without a separate count query.
         .limit(limit + 1);
@@ -160,6 +186,54 @@ export function createGroupsRepository(db: Kysely<Database>): GroupsRepository {
         .where("user_id", "=", userId) // SECURITY: only the owner's row can match
         .executeTakeFirst();
       return result.numDeletedRows > 0n; // bigint: Postgres row counts can be huge
+    },
+
+    // Both record* methods are ONE statement: a CTE ("with opened as (...)") inserts the
+    // "this visitor opened it" row, and the UPDATE raises the counter only if that insert
+    // really added a row. One statement = atomic: two clicks at the same moment can't both
+    // count, and the counter can never disagree with the rows. "on conflict do nothing" turns
+    // "already counted" into "inserted nothing" instead of an error.
+    // Written as plain SQL (still parameterised: every ${value} is sent as $1, $2, ...) because
+    // INSERT ... SELECT inside a CTE reads more clearly here than Kysely's builder.
+    async recordUserOpen(groupId, userId) {
+      const { rows } = await sql<{ id: string }>`
+        with opened as (
+          insert into group_opens_by_user (group_id, user_id)
+          select id, ${userId}::uuid from groups
+          where id = ${groupId} and user_id <> ${userId}  -- the owner's own clicks don't count
+            and hidden_at is null                         -- nor clicks on a hidden group
+          on conflict do nothing
+          returning group_id
+        )
+        update groups set open_count = open_count + 1
+        where id in (select group_id from opened)
+        returning id
+      `.execute(db);
+      return rows.length > 0;
+    },
+
+    async recordGuestOpen(groupId, { day, visitorHash, networkHash }, perNetwork) {
+      // The cap is checked in the same statement. Two clicks from one network at the very same
+      // moment could both pass it (one extra count, at most); not worth a lock.
+      const { rows } = await sql<{ id: string }>`
+        with opened as (
+          insert into group_opens_by_guest (group_id, day, visitor_hash, network_hash)
+          select id, ${day}::date, ${visitorHash}, ${networkHash} from groups
+          where id = ${groupId} and hidden_at is null
+            and (select count(*) from group_opens_by_guest
+                 where group_id = ${groupId} and day = ${day}::date and network_hash = ${networkHash}) < ${perNetwork}
+          on conflict do nothing
+          returning group_id
+        )
+        update groups set open_count = open_count + 1
+        where id in (select group_id from opened)
+        returning id
+      `.execute(db);
+      return rows.length > 0;
+    },
+
+    async deleteGuestOpensBefore(day) {
+      await db.deleteFrom("group_opens_by_guest").where("day", "<", day).execute();
     },
   };
 }

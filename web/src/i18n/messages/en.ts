@@ -38,6 +38,8 @@ export const en = {
     confirmPassword: "Confirm password",
   },
   nav: {
+    // Only for admins (users.is_admin), next to Profile.
+    admin: "Admin",
     profile: "Profile",
     signIn: "Sign In",
     signOut: "Sign Out",
@@ -125,6 +127,13 @@ export const en = {
     card: {
       delete: "Delete {title}",
       edit: "Edit {title}",
+      // "N opened via UrConnections" (POST /api/groups/:id/opens): people who opened the link from
+      // our site, NOT the chat's members (we can't know those). Short on the card; the full
+      // sentence is read by screen readers and shown as a tooltip. Shown from 3 on (groupOpens.ts).
+      opened_one: "{count} opened",
+      opened_other: "{count} opened",
+      openedFull_one: "1 person opened this via UrConnections",
+      openedFull_other: "{count} people opened this via UrConnections",
     },
     detail: {
       loading: "Loading Detail",
@@ -133,6 +142,9 @@ export const en = {
       location: "Location",
       global: "Anywhere",
       platform: "Platform",
+      opens: "Opened via UrConnections",
+      opensPeople_one: "1 person",
+      opensPeople_other: "{count} people",
       edit: "Edit Group",
       delete: "Delete Group",
     },
@@ -281,6 +293,55 @@ export const en = {
   // API errors by their `code`. English shows the API's own message (these values document
   // it) except http_error and network, which are ours; other languages show the translation,
   // or the API's message for an unknown code.
+  // Reporting a group (ReportGroupButton) and what its owner sees while it's hidden.
+  moderation: {
+    report: "Report this group",
+    reportSignIn: "Sign in to report this group",
+    dialogTitle: "Report this group?",
+    dialogIntro: "Tell us what's wrong with \"{title}\". The admins will review it; the owner won't see who reported it.",
+    reason: "Reason",
+    chooseReason: "Choose a reason",
+    reasons: {
+      spam: "Spam or advertising",
+      scam: "Scam or fraud",
+      inappropriate: "Inappropriate content",
+      broken_link: "Broken or wrong link",
+      other: "Something else",
+    },
+    note: "Details",
+    notePlaceholder: "What should the admins know?",
+    send: "Send report",
+    thanks: "Thanks for the report. We'll take a look.",
+    hiddenNotice: "This group is hidden while it's being reviewed. Nobody else can see it until an admin restores it.",
+    hiddenBadge: "Hidden",
+  },
+  // /admin (AdminPage): the review list. Only admins ever see these.
+  admin: {
+    tabTitle: "Admin",
+    heroLead: "Review",
+    heroAccent: "Reports.",
+    intro: "Groups that were reported or are hidden. A hidden group stays hidden until you restore or delete it.",
+    loading: "Loading reports",
+    empty: "Nothing to review right now.",
+    hidden: "Hidden",
+    visible: "Visible",
+    reports_one: "{count} open report",
+    reports_other: "{count} open reports",
+    noReports: "No open reports",
+    reportedBy: "by {name}",
+    restore: "Restore",
+    dismiss: "Dismiss reports",
+    hide: "Hide",
+    keepHidden: "Keep hidden",
+    delete: "Delete",
+    deleteTitle: "Delete this group for good?",
+    deleteBody: "will be removed for everyone, together with its reports. This can't be undone.",
+    done: {
+      hide: "\"{title}\" is hidden.",
+      restore: "\"{title}\" is visible again.",
+      delete: "\"{title}\" was deleted.",
+    },
+  },
   apiErrors: {
     invalid_credentials: "Invalid email or password.",
     email_taken: "An account with this email already exists.",
@@ -296,6 +357,9 @@ export const en = {
     invalid_image: "Please choose a JPEG, PNG or WebP image.",
     invalid_upload: "Choose an image to upload.",
     forbidden_origin: "Cross-site request blocked",
+    own_group: "You can't report your own group.",
+    // The number is REPORTS_PER_DAY in api/src/modules/moderation/reports.routes.ts.
+    report_limit: "You can report up to 10 groups a day.",
     internal_error: "Something went wrong",
     // Not from the API: no JSON answer (API down, proxy error) and no connection at all.
     http_error: "The server isn't responding. Please try again shortly.",

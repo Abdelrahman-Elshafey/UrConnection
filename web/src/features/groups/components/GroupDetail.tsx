@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { BackLink } from "../../../components/ui/BackLink";
 import { Button, ButtonLink } from "../../../components/ui/Button";
 import { NotFound } from "../../../components/ui/NotFound";
+import { Notice } from "../../../components/ui/Notice";
 import { PlatformBadge } from "../../../components/ui/PlatformBadge";
 import { PageSpinner } from "../../../components/ui/Spinner";
 import { useT } from "../../../i18n/i18n";
@@ -12,7 +13,10 @@ import { formatLocation, isOwner } from "../../../lib/format";
 import { pageTitle } from "../../../lib/pageTitle";
 import { getPlatform } from "../../../lib/platforms";
 import { useUser } from "../../auth/hooks/useUser";
+import ReportGroupButton from "../../moderation/components/ReportGroupButton";
 import { useGroup } from "../hooks/useGroup";
+import { useRecordGroupOpen } from "../hooks/useRecordGroupOpen";
+import { isOpenCountShown } from "../utils/groupOpens";
 import DeleteGroupDialog from "./DeleteGroupDialog";
 
 /** /groups/:groupId: everything about one group, and the link to join it. */
@@ -22,15 +26,16 @@ export default function GroupDetail() {
   // Hooks must run on every render, so they all come before the early returns below.
   const { data: group, isLoading, error } = useGroup(groupId);
   const { data: user } = useUser();
+  const recordOpen = useRecordGroupOpen();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const { t } = useT();
+  const { t, tn } = useT();
 
   if (isLoading) return <PageSpinner label={t("groups.detail.loading")} />;
   // Any other error (server down, 500) isn't "not found": the route's error page offers a reload.
   if (error && !isNotFound(error)) throw error;
   if (!group) return <NotFound />;
 
-  const { title, topic, description, meeting_link, platform, city, country } = group;
+  const { id, title, topic, description, meeting_link, platform, city, country, open_count } = group;
 
   return (
     <div className="w-full">
@@ -53,6 +58,15 @@ export default function GroupDetail() {
         <div className="pointer-events-none absolute -bottom-44 -right-44 h-[600px] w-[600px] rounded-full bg-accent opacity-10 blur-[150px] dark:opacity-5" />
       </section>
 
+      {/* Only the owner and admins ever get a hidden group from the API. */}
+      {group.hidden && (
+        <div className="px-6 pt-10">
+          <Notice tone="error" className="mx-auto max-w-7xl">
+            {t("moderation.hiddenNotice")}
+          </Notice>
+        </div>
+      )}
+
       <section className="w-full px-6 py-10 lg:py-16">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-44">
           <div className="space-y-10">
@@ -72,6 +86,14 @@ export default function GroupDetail() {
                 <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.platform")}</dt>
                 <dd className="text-xl font-bold text-ink dark:text-ink-dark">{getPlatform(platform).label}</dd>
               </div>
+              {/* People who opened the link here: not the chat's members, which we can't know.
+                  Hidden below 3, like on the card. */}
+              {isOpenCountShown(open_count) && (
+                <div className="flex flex-col gap-1">
+                  <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.opens")}</dt>
+                  <dd className="text-xl font-bold text-ink dark:text-ink-dark">{tn("groups.detail.opensPeople", open_count)}</dd>
+                </div>
+              )}
             </dl>
 
             <div className="mt-10 lg:mt-16">
@@ -79,6 +101,7 @@ export default function GroupDetail() {
                 href={meeting_link}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => recordOpen(id)}
                 className="group inline-flex items-center gap-6 rounded-full bg-accent px-12 py-6 text-lg font-bold text-white shadow-2xl shadow-accent/30 transition hover:brightness-110"
               >
                 {t("groups.connect")}
@@ -86,9 +109,15 @@ export default function GroupDetail() {
               </a>
             </div>
 
+            {!group.hidden && (
+              <div className="mt-6">
+                <ReportGroupButton group={group} />
+              </div>
+            )}
+
             {isOwner(user, group) && (
               <div className="mt-10 flex flex-wrap gap-4 border-t border-black/5 pt-6 dark:border-white/10">
-                <ButtonLink to={`/groups/${group.id}/edit`} variant="outline">
+                <ButtonLink to={`/groups/${id}/edit`} variant="outline">
                   {t("groups.detail.edit")}
                 </ButtonLink>
                 <Button variant="danger" onClick={() => setConfirmingDelete(true)}>

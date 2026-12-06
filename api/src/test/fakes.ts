@@ -66,6 +66,8 @@ export const sampleGroup = (overrides: Partial<Group> = {}): Group => ({
   meeting_link: "https://discord.gg/abc",
   country: "Egypt",
   city: "Cairo",
+  open_count: 0,
+  hidden: false,
   created_at: "2026-10-09T12:00:00.000Z",
   ...overrides,
 });
@@ -90,6 +92,9 @@ export function fakeDeps(overrides: Partial<AppDeps> = {}): AppDeps {
       getOwned: async () => undefined,
       updateOwned: async () => undefined,
       deleteOwned: async () => false,
+      recordUserOpen: async () => false,
+      recordGuestOpen: async () => false,
+      deleteGuestOpensBefore: async () => {},
     },
     // Nobody is signed in: auth flows are tested against real Postgres (auth.db.test.ts).
     users: {
@@ -116,6 +121,16 @@ export function fakeDeps(overrides: Partial<AppDeps> = {}): AppDeps {
       consume: async () => undefined,
     },
     mailer: fakeMailer().mailer,
+    // Reports and admin actions are tested against Postgres (moderation.db.test.ts).
+    moderation: {
+      countReportsInLastDay: async () => 0,
+      report: async () => ({ status: "not_found" }),
+      reviewQueue: async () => ({ items: [] }),
+      hide: async () => false,
+      restore: async () => false,
+      deleteGroup: async () => false,
+      adminEmails: async () => [],
+    },
     // Google sign-in is off unless a test passes a fake Google (google.db.test.ts).
     oauthAccounts: {
       signInWithGoogle: async () => {

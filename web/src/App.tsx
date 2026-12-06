@@ -23,6 +23,16 @@ async function requireAuth({ request }: LoaderFunctionArgs) {
   return redirect(withNext("/login", pathname + search));
 }
 
+/**
+ * Loader for /admin: signed in → must be an admin, else home; nobody signed in → /login.
+ * Convenience only (no admin page for others): the API refuses every admin request itself.
+ */
+async function requireAdmin(args: LoaderFunctionArgs) {
+  const user = await getCurrentUser();
+  if (!user) return requireAuth(args);
+  return user.is_admin ? null : redirect("/");
+}
+
 /** Loader for /login and /signup: already signed in → where the user was going (or home). */
 async function redirectIfAuth({ request }: LoaderFunctionArgs) {
   if (!(await getCurrentUser())) return null;
@@ -71,6 +81,7 @@ const router = createBrowserRouter([
               { path: "groups/:groupId/edit", loader: requireAuth, lazy: page(() => import("./features/groups/components/EditGroupPage")) },
               { path: "create", loader: requireAuth, lazy: page(() => import("./features/groups/components/CreateGroupPage")) },
               { path: "profile", loader: requireAuth, lazy: page(() => import("./features/profile/components/ProfilePage")) },
+              { path: "admin", loader: requireAdmin, lazy: page(() => import("./features/moderation/components/AdminPage")) },
               // Any other address: a real "not found" page instead of a blank screen.
               { path: "*", element: <PageNotFound /> },
             ],

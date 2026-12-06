@@ -1,9 +1,10 @@
-import type { User } from "@urconnections/shared";
+import type { Group, User } from "@urconnections/shared";
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { getMe, logout } from "../../../services/auth.service";
 import { groupKeys } from "../../groups/api/queryKeys";
 import { forgetLocationData } from "../../groups/hooks/useUserLocation";
+import { adminKeys } from "../../moderation/api/queryKeys";
 
 export const SESSION_QUERY_KEY = ["session"] as const;
 
@@ -33,11 +34,15 @@ export function useSetUser() {
  * people, so the next one is asked about their location again. The home page's saved search
  * is not deleted here on purpose: it records whose it is, and useGroupFilters uses that to
  * drop it *and* the previous person's filters in the URL (sign-in sends you back to "/?country=…").
+ * Also dropped: the admin's review list, and any hidden group the previous person could see
+ * (its owner or an admin), which nobody else may see.
  * For sign-in, sign-out and password reset; profile edits (same user) use useSetUser.
  */
 export function switchUser(queryClient: QueryClient, user: User | null): void {
   queryClient.setQueryData(SESSION_QUERY_KEY, user);
   queryClient.removeQueries({ queryKey: groupKeys.mine() });
+  queryClient.removeQueries({ queryKey: adminKeys.all });
+  queryClient.removeQueries({ queryKey: groupKeys.all, predicate: (query) => (query.state.data as Group | undefined)?.hidden === true });
   forgetLocationData(queryClient);
 }
 

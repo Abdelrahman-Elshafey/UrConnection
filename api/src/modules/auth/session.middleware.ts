@@ -56,6 +56,18 @@ export function signedInUser(req: Request): User {
   return req.user;
 }
 
+/**
+ * SECURITY: put on every admin route (it includes requireAuth). Authentication says WHO you
+ * are; this is authorization: WHAT you may do. `is_admin` comes from the database with the
+ * session on every request, so removing someone's admin works at once, and nothing the
+ * browser sends can make anyone an admin.
+ * Anyone else gets 404, not 403: the admin area doesn't even admit that it exists.
+ */
+export const requireAdmin: RequestHandler = (req, _res, next) => {
+  if (!req.user?.is_admin) return next(new HttpError(404, "not_found", "Not found"));
+  next();
+};
+
 /** Put after requireAuth on actions that need a confirmed email address: 403 otherwise. */
 export const requireVerified: RequestHandler = (req, _res, next) => {
   if (!req.user?.email_verified) {
