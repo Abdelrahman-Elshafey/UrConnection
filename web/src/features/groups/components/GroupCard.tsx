@@ -1,5 +1,5 @@
 import type { Group } from "@urconnections/shared";
-import { FiEdit2, FiMapPin, FiTrash2 } from "react-icons/fi";
+import { FiEdit2, FiMapPin, FiTrash2, FiUsers } from "react-icons/fi";
 import type { MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { PlatformBadge } from "../../../components/ui/PlatformBadge";
@@ -8,6 +8,7 @@ import { formatLocation, isOwner } from "../../../lib/format";
 import { getPlatform } from "../../../lib/platforms";
 import { revealOnScroll } from "../../../lib/motion";
 import { useUser } from "../../auth/hooks/useUser";
+import { useRecordGroupOpen } from "../hooks/useRecordGroupOpen";
 
 interface GroupCardProps {
   group: Group;
@@ -17,9 +18,10 @@ interface GroupCardProps {
 
 /** One group in a grid. The owner also sees Delete (top right) and Edit (bottom right) (the API refuses everyone else anyway). */
 export default function GroupCard({ group, onDelete }: GroupCardProps) {
-  const { id, title, description, topic, platform, meeting_link, city, country } = group;
+  const { id, title, description, topic, platform, meeting_link, city, country, open_count } = group;
   const { data: user } = useUser();
-  const { t } = useT();
+  const { t, tn } = useT();
+  const recordOpen = useRecordGroupOpen();
   const location = formatLocation({ city, country });
   const owner = isOwner(user, group);
   const navigate = useNavigate();
@@ -83,6 +85,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
         href={meeting_link}
         target="_blank"
         rel="noreferrer"
+        onClick={() => recordOpen(id)}
         className="mb-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-accent/20 transition hover:brightness-110 active:scale-95"
       >
         <PlatformIcon aria-hidden className="shrink-0 text-base" />
@@ -91,7 +94,7 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
         <span className="sr-only">: {title}</span>
       </a>
 
-      {(location || owner) && (
+      {(location || owner || open_count > 0) && (
         <div className="flex items-center gap-2 border-t border-black/10 pb-0.5 pt-4 dark:border-white/10">
           {location && (
             <p className="flex min-w-0 items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -100,8 +103,17 @@ export default function GroupCard({ group, onDelete }: GroupCardProps) {
             </p>
           )}
 
+          {/* Social proof, kept honest: people who opened the link here, not the chat's members. */}
+          {open_count > 0 && (
+            <p title={tn("groups.card.openedFull", open_count)} className="ml-auto flex shrink-0 items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">
+              <FiUsers aria-hidden className="h-3 w-3 shrink-0" />
+              <span aria-hidden>{tn("groups.card.opened", open_count)}</span>
+              <span className="sr-only">{tn("groups.card.openedFull", open_count)}</span>
+            </p>
+          )}
+
           {owner && (
-            <Link to={`/groups/${id}/edit`} aria-label={t("groups.card.edit", { title })} className="-my-3.5 -mr-3.5 ml-auto shrink-0 p-3.5 text-gray-500 dark:text-gray-400 transition-colors hover:text-accent">
+            <Link to={`/groups/${id}/edit`} aria-label={t("groups.card.edit", { title })} className={`-my-3.5 -mr-3.5 ${open_count > 0 ? "" : "ml-auto "}shrink-0 p-3.5 text-gray-500 dark:text-gray-400 transition-colors hover:text-accent`}>
               <FiEdit2 aria-hidden className="h-4 w-4" />
             </Link>
           )}

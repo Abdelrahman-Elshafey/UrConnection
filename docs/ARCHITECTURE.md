@@ -60,6 +60,7 @@ api/                        # @urconnections/api: Express 5 + TypeScript. Dev: t
   src/lib/errors.ts         # HttpError(status, code, message, details?) + ErrorBody shape
   src/lib/validate.ts       # parseOrThrow(schema, input): typed value or 400 invalid_request with per-field details
   src/lib/rateLimit.ts      # limitRequests({ limit, windowMs, key, onlyFailures, handler }) + byIp / byUser / byEmail, HOUR / MINUTE; JSON 429 by default
+  src/lib/visitorHash.ts    # createVisitorHasher: guests as HMAC(daily in-memory salt, IP + User-Agent) / HMAC(…, IP); looksLikeBot ("opened via UrConnections", Stage 17)
   src/lib/mailer.ts         # Mailer interface + createSmtpMailer (nodemailer; Mailpit in dev)
   src/lib/storage.ts        # Storage interface (put/delete) + createS3Storage (AWS SDK, path style) + enableWebsiteAccess + mediaUrl(key) = /media/<key>
   src/lib/places.ts         # checkCity({ country, city }): the city must be in that country's list (400 otherwise); groups, register, profile
@@ -154,7 +155,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         ConfirmDialog.tsx   # native <dialog> + showModal(): focus trap, Escape, backdrop click (padding on an inner div, so clicks inside never count as backdrop)
         toast/              # ToastProvider (aria-live region, 3.5 s) + useToast() (React 19 use(context)) + toastContext
     lib/
-      apiClient.ts          # apiGet / apiSend / apiSendNoContent: same-origin fetch (cookie sent), JSON or FormData body, zod-validated JSON; ApiError (status, code, details) + isNotFound; a failed connection throws NetworkError (not the browser's TypeError)
+      apiClient.ts          # apiGet / apiSend / apiSendNoContent: same-origin fetch (cookie sent), JSON or FormData body, optional `keepalive`, zod-validated JSON; ApiError (status, code, details) + isNotFound; a failed connection throws NetworkError (not the browser's TypeError)
       apiClient.test.ts     # `npm test`: NetworkError on a failed fetch, AbortError passes through, error details kept
       queryClient.ts        # shared QueryClient (staleTime 60s, no refetch on focus, no retry on 4xx); also used by route loaders
       formResolver.ts       # formResolver(schema): zodResolver whose form values may also be "" (empty selects before a choice)
@@ -181,7 +182,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         components/ResetPasswordPage.tsx  # /reset-password?token=
         components/VerifyEmailBanner.tsx  # under the nav for signed-in, unverified users; Resend email
       groups/
-        api/groupsApi.ts              # all via our API: getGroups, getGroupById, getMyGroups, createGroup, updateGroup, deleteGroup
+        api/groupsApi.ts              # all via our API: getGroups, getGroupById, getMyGroups, createGroup, updateGroup, deleteGroup, recordGroupOpen (keepalive)
         api/queryKeys.ts              # groupKeys factory: all / lists / list(filters) / mine / detail
         hooks/useGroups.ts            # useInfiniteQuery over getGroups: pages + fetchNextPage, keepPreviousData
         hooks/useGroupFilters.ts      # filters from/to the URL; saved search (per person, drops stale ones); what the location answer does to the URL: preset on a first visit, or added to the current filters after a later "yes"
@@ -192,6 +193,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         hooks/useUpdateGroup.ts       # PATCH → storeSavedGroup
         hooks/groupCache.ts           # storeSavedGroup(queryClient, group): cache its detail + invalidate every group list
         hooks/useDeleteGroup.ts       # DELETE → remove detail, invalidate lists (errors shown by the caller)
+        hooks/useRecordGroupOpen.ts   # "Connect now" click → POST …/opens, fire and forget (no cache update, errors silent)
         hooks/useUserLocation.ts      # USER_LOCATION_QUERY_KEY ['userLocation']: ipapi.co → a COUNTRY_LIST country + city (cached via locationStorage, 6 h), never throws; forgetLocationData(queryClient) (switchUser)
         utils/locationStorage.ts      # all stored location data (localStorage): LOCATION_MEMORY_MS (6 h), locationOwner(userId) ("guest" or the id), read/saveLocationConsent(owner) ("yes" | "no" | null = not asked / expired / someone else's), readCachedLocation / cacheLocation, forgetLocation()
         utils/savedSearch.ts          # read/saveSearch(owner), hasStaleSavedSearch(owner): last home search per tab and person, max 6 h ("" = user cleared filters); lookup() → none | stale | valid
@@ -223,7 +225,8 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
 - **Endpoints so far:**
   - `GET /api/health`
   - `GET /api/groups?query&topic&country&city&platform&cursor&limit`: newest first, `{ items, nextCursor }`. limit 1–50 (default 20); bad values → 400 with `details`
-  - `GET /api/groups/:id`: one group; unknown or malformed id → 404
+  - `GET /api/groups/:id`: one group; unknown or malformed id → 404. Every group carries `open_count` ("N opened via UrConnections")
+  - `POST /api/groups/:id/opens` → always 204 (no login; Origin check; 100/h per IP): sent when "Connect now" is clicked. Counts a signed-in visitor once per group ever (never the owner), a guest once per day by anonymous hash, at most 3 guests per network per group per day (`GUEST_OPENS_PER_NETWORK`); bots (by User-Agent) don't count. See "Opened via UrConnections" below
   - `POST /api/auth/register` → 201 `{ user }` + session cookie (409 email_taken, 400 policy) · `POST /api/auth/login` → 200 `{ user }` (401 invalid_credentials, 429) · `POST /api/auth/logout` → 204 · `GET /api/auth/me` → `{ user | null }` (no-store)
   - `PATCH /api/users/me` → `{ user }` (401 without a session; a city outside its country → 400) · `GET /api/users/me/groups` → `{ items }`
   - `PUT /api/users/me/avatar` (multipart field `avatar`) → `{ user }` (400 invalid_image / invalid_upload, 413 file_too_large, 429) · `DELETE /api/users/me/avatar` → `{ user }`
@@ -271,16 +274,20 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 
 `QueryClient` (`web/src/lib/queryClient.ts`) defaults: `staleTime: 60_000`, `refetchOnWindowFocus: false`, up to 3 retries for network errors and 5xx, none for 4xx.
 
-### v2 database (own Postgres, migration 0001)
+### v2 database (own Postgres, migrations 0001–0002)
 | Table | Key columns | Notes |
 |---|---|---|
 | `users` | `id uuid` (uuidv7), `email citext unique`, `password_hash`, `email_verified_at`, `display_name`, `phone`, `country`, `city`, `avatar_key`, `created_at`, `updated_at` | `updated_at` maintained by a trigger; profile fields default to `''` |
 | `oauth_accounts` | pk `(provider, provider_user_id)`, `user_id` → users | provider ∈ `google` |
 | `sessions` | pk `id_hash` (sha256 hex, CHECKed), `user_id` → users, `expires_at`, `last_seen_at`, `user_agent`, `ip inet` | the raw token is never stored |
 | `email_tokens` | pk `token_hash`, `user_id`, `purpose` ∈ verify/reset, `expires_at`, `used_at` | single use |
-| `groups` | `id uuid` (uuidv7), `user_id` → users, `title`, `description`, `topic`, `platform`, `meeting_link`, `country`, `city`, `created_at` | same CHECKs as the shared zod schema; indexes on user_id, (country, city), topic, platform |
+| `groups` | `id uuid` (uuidv7), `user_id` → users, `title`, `description`, `topic`, `platform`, `meeting_link`, `country`, `city`, `created_at` | same CHECKs as the shared zod schema; indexes on user_id, (country, city), topic, platform. `open_count` (0002) = the total below |
+| `group_opens_by_user` (0002) | pk `(group_id, user_id)`, both cascade | a signed-in visitor opened this group's link (once, ever) |
+| `group_opens_by_guest` (0002) | pk `(group_id, day, visitor_hash)`, `network_hash`; hashes are 32 bytes | today's guests only: earlier days are deleted when the API's salt changes |
 
-All foreign keys are `on delete cascade`: deleting a user deletes their groups, sessions, tokens and OAuth links.
+All foreign keys are `on delete cascade`: deleting a user deletes their groups, sessions, tokens, OAuth links and "opened" rows (the groups' counts stay).
+
+**"Opened via UrConnections" (Stage 17, migration 0002).** We can't know a chat's real members (they're on WhatsApp, Discord, …), so a group shows how many different people opened its link *from our site*, labelled exactly that way, and hidden on the card while 0. One SQL statement per click (a CTE: insert the "opened" row `on conflict do nothing`, raise `groups.open_count` only if a row was added) keeps the count atomic and free to read. Guests have no cookie: they're recognised for one UTC day by `HMAC(salt, IP + User-Agent)`, with a random salt that lives only in the API's memory and changes daily, so the stored hashes can't be turned back into IPs (not even from backups) and nobody is followed across days. Trade-offs, accepted by the owner: a guest can count again after a day or an API restart, and someone faking browsers gets at most 3 counts per network per group per day.
 Rules: **never edit a migration that has run**; add `0002_...` and register it in `migrations/index.ts`, then update `types.ts` and the DB tests.
 
 ### Auth flow (own API, Stage 6)

@@ -66,6 +66,7 @@ export const sampleGroup = (overrides: Partial<Group> = {}): Group => ({
   meeting_link: "https://discord.gg/abc",
   country: "Egypt",
   city: "Cairo",
+  open_count: 0,
   created_at: "2026-10-09T12:00:00.000Z",
   ...overrides,
 });
@@ -90,6 +91,9 @@ export function fakeDeps(overrides: Partial<AppDeps> = {}): AppDeps {
       getOwned: async () => undefined,
       updateOwned: async () => undefined,
       deleteOwned: async () => false,
+      recordUserOpen: async () => false,
+      recordGuestOpen: async () => false,
+      deleteGuestOpensBefore: async () => {},
     },
     // Nobody is signed in: auth flows are tested against real Postgres (auth.db.test.ts).
     users: {
