@@ -103,7 +103,16 @@ export async function apiGet<S extends z.ZodType>(
 
 type Method = "POST" | "PUT" | "PATCH" | "DELETE";
 
-function send(method: Method, path: string, body?: unknown): Promise<Response> {
+interface SendOptions {
+  /**
+   * Let the request finish even if the page is closed or the phone switches to another app
+   * right after (e.g. "Connect now" opening WhatsApp). The browser allows only small bodies
+   * (64 KB in all) for these, so never for uploads.
+   */
+  keepalive?: boolean;
+}
+
+function send(method: Method, path: string, body?: unknown, { keepalive }: SendOptions = {}): Promise<Response> {
   // FormData (file uploads) is sent as multipart/form-data. Its Content-Type header must
   // include a random "boundary" that separates the parts, so the browser has to set it:
   // never set Content-Type yourself for FormData. Everything else is sent as JSON.
@@ -112,6 +121,7 @@ function send(method: Method, path: string, body?: unknown): Promise<Response> {
     method,
     headers: { Accept: "application/json", ...(body !== undefined && !isForm && { "Content-Type": "application/json" }) },
     credentials: "same-origin",
+    ...(keepalive && { keepalive }),
     ...(body !== undefined && { body: isForm ? body : JSON.stringify(body) }),
   });
 }
@@ -128,7 +138,7 @@ export async function apiSend<S extends z.ZodType>(method: Method, path: string,
 }
 
 /** Same, for endpoints that answer "204 No Content" (e.g. logout). */
-export async function apiSendNoContent(method: Method, path: string, body?: unknown): Promise<void> {
-  const res = await send(method, path, body);
+export async function apiSendNoContent(method: Method, path: string, body?: unknown, options?: SendOptions): Promise<void> {
+  const res = await send(method, path, body, options);
   await throwIfError(res);
 }

@@ -67,7 +67,26 @@ export interface GroupsTable {
   meeting_link: string;
   country: string;
   city: string;
+  open_count: Generated<number>; // "N opened via UrConnections" (migration 0002), raised only by recordOpen
   created_at: Timestamp;
+}
+
+/** Signed-in visitors who opened a group's link: one row per user and group (migration 0002). */
+export interface GroupOpensByUserTable {
+  group_id: string;
+  user_id: string;
+  created_at: Timestamp;
+}
+
+/** Guests who opened a group's link: anonymous daily hashes, only today's rows are kept (migration 0002). */
+export interface GroupOpensByGuestTable {
+  group_id: string;
+  // Written and compared as "YYYY-MM-DD" (UTC). Never selected: pg would read a `date` back as
+  // a Date at LOCAL midnight (not this string), which can shift the day. If you ever need to
+  // read it, select day::text.
+  day: string;
+  visitor_hash: Buffer;
+  network_hash: Buffer;
 }
 
 /** Table name → table type. `new Kysely<Database>()` reads this. */
@@ -77,6 +96,8 @@ export interface Database {
   sessions: SessionsTable;
   email_tokens: EmailTokensTable;
   groups: GroupsTable;
+  group_opens_by_user: GroupOpensByUserTable;
+  group_opens_by_guest: GroupOpensByGuestTable;
 }
 
 // Insert shapes, e.g. NewGroupRow = what you pass to insertInto("groups") (seed and db tests).

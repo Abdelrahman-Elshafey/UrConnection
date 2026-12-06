@@ -138,3 +138,94 @@ describe("POST /api/groups daily limit", () => {
     expect(created).toEqual([]);
   });
 });
+
+describe("POST /api/groups/:id/opens", () => {
+  const ORIGIN = "http://localhost:5173";
+  const BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
+  const id = sampleGroup().id;
+
+  /** An app whose repository records who it was asked to count. `signedIn`: a session for this user id. */
+  function appRecordingOpens(signedIn?: string) {
+    const users: string[] = [];
+    const guests: { visitorHash: Buffer; networkHash: Buffer; perNetwork: number }[] = [];
+    const base = fakeDeps();
+    const app = createApp({
+      ...base,
+      ...(signedIn && {
+        sessions: {
+          ...base.sessions,
+          findValid: async () => ({
+            user: { ...sampleUser, id: signedIn },
+            expiresAt: new Date(Date.now() + 20 * 24 * 3600 * 1000),
+          }),
+        },
+      }),
+      groups: {
+        ...base.groups,
+        recordUserOpen: async (_groupId, userId) => (users.push(userId), true),
+        recordGuestOpen: async (_groupId, { visitorHash, networkHash }, perNetwork) => (guests.push({ visitorHash, networkHash, perNetwork }), true),
+      },
+    });
+    const open = (ua = BROWSER, ip = "203.0.113.7") => {
+      const req = request(app).post(`/api/groups/${id}/opens`).set("Origin", ORIGIN).set("X-Forwarded-For", `${ip}, 172.20.0.2`);
+      if (signedIn) req.set("Cookie", "sid=token");
+      return ua ? req.set("User-Agent", ua) : req.unset("User-Agent");
+    };
+    return { open, users, guests };
+  }
+  const sampleUser: User = {
+    id: "01a1216e-ee83-7d76-bab2-04817f136801",
+    email: "ana@example.com",
+    display_name: "Ana",
+    phone: "",
+    country: "",
+    city: "",
+    avatar_url: null,
+    email_verified: true,
+    created_at: "2026-01-01T00:00:00.000Z",
+  };
+
+  it("counts a guest by anonymous hashes (never the IP itself), capped per network", async () => {
+    const { open, guests } = appRecordingOpens();
+    expect((await open()).status).toBe(204);
+    expect(guests).toHaveLength(1);
+    expect(guests[0]!.visitorHash).toHaveLength(32);
+    expect(guests[0]!.perNetwork).toBe(3);
+    expect(JSON.stringify(guests)).not.toContain("203.0.113.7");
+  });
+
+  it("gives the same visitor the same hash, another network another one", async () => {
+    const { open, guests } = appRecordingOpens();
+    await open();
+    await open();
+    await open(BROWSER, "198.51.100.4");
+    expect(guests[0]!.visitorHash).toEqual(guests[1]!.visitorHash);
+    expect(guests[2]!.networkHash).not.toEqual(guests[0]!.networkHash);
+  });
+
+  it("counts a signed-in visitor by their user id", async () => {
+    const { open, users, guests } = appRecordingOpens(sampleUser.id);
+    expect((await open()).status).toBe(204);
+    expect(users).toEqual([sampleUser.id]);
+    expect(guests).toEqual([]);
+  });
+
+  it("answers 204 but counts nothing for bots and requests without a User-Agent", async () => {
+    const { open, users, guests } = appRecordingOpens();
+    expect((await open("Googlebot/2.1")).status).toBe(204);
+    expect((await open("")).status).toBe(204);
+    expect([...users, ...guests]).toEqual([]);
+  });
+
+  it("needs our Origin, like every non-GET request (another site can't add opens)", async () => {
+    const { guests } = appRecordingOpens();
+    const res = await request(createApp(fakeDeps())).post(`/api/groups/${id}/opens`).set("User-Agent", BROWSER);
+    expect(res.status).toBe(403);
+    expect(guests).toEqual([]);
+  });
+
+  it("returns 404 for something that isn't a uuid", async () => {
+    const res = await request(createApp(fakeDeps())).post("/api/groups/abc/opens").set("Origin", ORIGIN).set("User-Agent", BROWSER);
+    expect(res.status).toBe(404);
+  });
+});

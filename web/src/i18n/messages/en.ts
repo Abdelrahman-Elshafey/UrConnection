@@ -125,6 +125,13 @@ export const en = {
     card: {
       delete: "Delete {title}",
       edit: "Edit {title}",
+      // "N opened via UrConnections" (POST /api/groups/:id/opens): people who opened the link from
+      // our site, NOT the chat's members (we can't know those). Short on the card; the full
+      // sentence is read by screen readers and shown as a tooltip. Shown from 3 on (groupOpens.ts).
+      opened_one: "{count} opened",
+      opened_other: "{count} opened",
+      openedFull_one: "1 person opened this via UrConnections",
+      openedFull_other: "{count} people opened this via UrConnections",
     },
     detail: {
       loading: "Loading Detail",
@@ -133,6 +140,9 @@ export const en = {
       location: "Location",
       global: "Anywhere",
       platform: "Platform",
+      opens: "Opened via UrConnections",
+      opensPeople_one: "1 person",
+      opensPeople_other: "{count} people",
       edit: "Edit Group",
       delete: "Delete Group",
     },

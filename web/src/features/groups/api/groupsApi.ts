@@ -29,4 +29,11 @@ export const createGroup = (input: CreateGroupInput): Promise<Group> => apiSend(
 export const updateGroup = ({ id, ...changes }: UpdateGroupInput & { id: string }): Promise<Group> =>
   apiSend("PATCH", `/api/groups/${encodeURIComponent(id)}`, groupSchema, changes);
 
+/**
+ * Tells the API this visitor opened the group's link ("N opened via UrConnections"). The API
+ * decides whether it counts (once per person) and always answers 204.
+ */
+export const recordGroupOpen = (id: string): Promise<void> =>
+  apiSendNoContent("POST", `/api/groups/${encodeURIComponent(id)}/opens`, undefined, { keepalive: true });
+
 export const deleteGroup = (id: string): Promise<void> => apiSendNoContent("DELETE", `/api/groups/${encodeURIComponent(id)}`);

@@ -9,7 +9,9 @@ import { Router, type Request } from "express";
 import { z } from "zod";
 import { HttpError } from "../../lib/errors";
 import { checkCity } from "../../lib/places";
+import { HOUR, limitRequests } from "../../lib/rateLimit";
 import { parseOrThrow } from "../../lib/validate";
+import { createVisitorHasher, looksLikeBot } from "../../lib/visitorHash";
 import { requireAuth, requireVerified, signedInUser } from "../auth/session.middleware";
 import type { GroupsRepository } from "./groups.repository";
 
@@ -29,6 +31,14 @@ const notFound = () => new HttpError(404, "not_found", "Group not found");
  */
 export const GROUPS_PER_DAY = 10;
 
+/**
+ * "Opened via UrConnections": at most this many guests (no account) from one network (IP)
+ * count for one group per day. People behind one router (a home, a campus) share an IP and
+ * are told apart only by their browser, which is easy to fake; this caps how far one
+ * person can push a group's number by faking it.
+ */
+export const GUEST_OPENS_PER_NETWORK = 3;
+
 /** The :id URL parameter as a UUID, or a 404 (instead of a 500 from Postgres's uuid cast). */
 function groupId(req: Request): string {
   const id = z.uuid().safeParse(req.params.id);
@@ -45,9 +55,15 @@ function groupId(req: Request): string {
  *   PATCH  /api/groups/:id   → the updated group (title, description, topic, country, city;
  *                               the meeting link and platform can't be changed)
  *   DELETE /api/groups/:id   → 204
+ * Anyone (counted once, see recordUserOpen / recordGuestOpen):
+ *   POST   /api/groups/:id/opens → 204, sent by the web when "Connect now" is clicked
  */
 export function groupsRouter({ groups }: GroupsDeps): Router {
   const router = Router();
+  // Per app instance, like the rate limits: one daily salt for this process.
+  const hashVisitor = createVisitorHasher((today) => groups.deleteGuestOpensBefore(today));
+  // Plenty for a person browsing groups; stops a script from hammering the database.
+  const opensPerIp = limitRequests({ limit: 100, windowMs: HOUR });
 
   router.get("/", async (req, res) => {
     // The same schema the web client uses to build the request.
@@ -91,6 +107,22 @@ export function groupsRouter({ groups }: GroupsDeps): Router {
     const updated = await groups.updateOwned(id, ownerId, { title, description, topic, country, city });
     if (!updated) throw notFound(); // deleted in between
     res.json(updated);
+  });
+
+  router.post("/:id/opens", opensPerIp, async (req, res) => {
+    const id = groupId(req);
+    const userAgent = req.get("user-agent");
+    if (!looksLikeBot(userAgent)) {
+      if (req.user) {
+        await groups.recordUserOpen(id, req.user.id);
+      } else {
+        const visitor = await hashVisitor(req.ip ?? "", userAgent ?? "");
+        await groups.recordGuestOpen(id, visitor, GUEST_OPENS_PER_NETWORK);
+      }
+    }
+    // Always 204, counted or not (or no such group): the answer never says whether a click
+    // counted, so it can't be used to probe the rules. The web ignores it anyway.
+    res.status(204).end();
   });
 
   router.delete("/:id", requireAuth, async (req, res) => {

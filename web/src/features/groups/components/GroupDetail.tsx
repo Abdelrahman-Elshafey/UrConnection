@@ -13,6 +13,8 @@ import { pageTitle } from "../../../lib/pageTitle";
 import { getPlatform } from "../../../lib/platforms";
 import { useUser } from "../../auth/hooks/useUser";
 import { useGroup } from "../hooks/useGroup";
+import { useRecordGroupOpen } from "../hooks/useRecordGroupOpen";
+import { isOpenCountShown } from "../utils/groupOpens";
 import DeleteGroupDialog from "./DeleteGroupDialog";
 
 /** /groups/:groupId: everything about one group, and the link to join it. */
@@ -22,15 +24,16 @@ export default function GroupDetail() {
   // Hooks must run on every render, so they all come before the early returns below.
   const { data: group, isLoading, error } = useGroup(groupId);
   const { data: user } = useUser();
+  const recordOpen = useRecordGroupOpen();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const { t } = useT();
+  const { t, tn } = useT();
 
   if (isLoading) return <PageSpinner label={t("groups.detail.loading")} />;
   // Any other error (server down, 500) isn't "not found": the route's error page offers a reload.
   if (error && !isNotFound(error)) throw error;
   if (!group) return <NotFound />;
 
-  const { title, topic, description, meeting_link, platform, city, country } = group;
+  const { id, title, topic, description, meeting_link, platform, city, country, open_count } = group;
 
   return (
     <div className="w-full">
@@ -72,6 +75,14 @@ export default function GroupDetail() {
                 <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.platform")}</dt>
                 <dd className="text-xl font-bold text-ink dark:text-ink-dark">{getPlatform(platform).label}</dd>
               </div>
+              {/* People who opened the link here: not the chat's members, which we can't know.
+                  Hidden below 3, like on the card. */}
+              {isOpenCountShown(open_count) && (
+                <div className="flex flex-col gap-1">
+                  <dt className="text-sm font-semibold text-gray-500 dark:text-gray-400">{t("groups.detail.opens")}</dt>
+                  <dd className="text-xl font-bold text-ink dark:text-ink-dark">{tn("groups.detail.opensPeople", open_count)}</dd>
+                </div>
+              )}
             </dl>
 
             <div className="mt-10 lg:mt-16">
@@ -79,6 +90,7 @@ export default function GroupDetail() {
                 href={meeting_link}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => recordOpen(id)}
                 className="group inline-flex items-center gap-6 rounded-full bg-accent px-12 py-6 text-lg font-bold text-white shadow-2xl shadow-accent/30 transition hover:brightness-110"
               >
                 {t("groups.connect")}
@@ -88,7 +100,7 @@ export default function GroupDetail() {
 
             {isOwner(user, group) && (
               <div className="mt-10 flex flex-wrap gap-4 border-t border-black/5 pt-6 dark:border-white/10">
-                <ButtonLink to={`/groups/${group.id}/edit`} variant="outline">
+                <ButtonLink to={`/groups/${id}/edit`} variant="outline">
                   {t("groups.detail.edit")}
                 </ButtonLink>
                 <Button variant="danger" onClick={() => setConfirmingDelete(true)}>

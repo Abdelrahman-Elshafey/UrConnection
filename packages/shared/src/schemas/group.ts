@@ -57,6 +57,9 @@ export const groupSchema = groupFields.extend({
   city: z.string(),
   id: z.uuid(),
   user_id: z.uuid(),
+  // How many different people opened the link from our site (not the chat's real member
+  // count, which we can't know). Counted by POST /api/groups/:id/opens.
+  open_count: z.number().int().nonnegative(),
   created_at: z.iso.datetime({ offset: true }), // JSON has no Date type: timestamps travel as ISO strings
 });
 

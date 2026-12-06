@@ -107,6 +107,10 @@ export default {
     card: {
       delete: "Elimina {title}",
       edit: "Modifica {title}",
+      opened_one: "aperto da {count}",
+      opened_other: "aperto da {count}",
+      openedFull_one: "1 persona l'ha aperto tramite UrConnections",
+      openedFull_other: "{count} persone l'hanno aperto tramite UrConnections",
     },
     detail: {
       loading: "Caricamento dettagli",
@@ -115,6 +119,9 @@ export default {
       location: "Luogo",
       global: "Ovunque",
       platform: "Piattaforma di accesso",
+      opens: "Aperto tramite UrConnections",
+      opensPeople_one: "1 persona",
+      opensPeople_other: "{count} persone",
       edit: "Modifica gruppo",
       delete: "Elimina gruppo",
     },
