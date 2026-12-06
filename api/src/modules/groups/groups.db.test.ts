@@ -83,6 +83,18 @@ describe("search", () => {
     expect((await list({ query: "MOTTO" })).items.map((g) => g.title)).toEqual(["50% off club"]);
   });
 
+  it("needs every word, in any order, each in the title or the description", async () => {
+    const titles = async (query: string) => (await list({ query })).items.map((g) => g.title);
+    expect(await titles("learners rust")).toEqual(["Rust learners"]); // both in the title, reversed
+    expect(await titles("discounts club")).toEqual(["50% off club"]); // one in the description, one in the title
+    expect(await titles("together  CALCULUS")).toEqual(["Calculus I"]); // extra spaces, any case
+    expect(await titles("rust spanish")).toEqual([]); // every word must match, not just one
+  });
+
+  it("still finds part of a word", async () => {
+    expect((await list({ query: "calc" })).items.map((g) => g.title)).toEqual(["Calculus I"]);
+  });
+
   it("treats % and _ as normal characters, not wildcards", async () => {
     // Unescaped, "%" would match every row and "_" any single character.
     expect((await list({ query: "%" })).items.map((g) => g.title)).toEqual(["50% off club"]);

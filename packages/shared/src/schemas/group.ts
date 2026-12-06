@@ -71,7 +71,7 @@ export const groupSchema = groupFields.extend({
  * Query strings are always text, so `limit` is coerced from "20" to 20.
  */
 export const groupListQuerySchema = z.object({
-  query: z.string().trim().max(100).optional(), // searched in title and description
+  query: z.string().trim().max(100).optional(), // every word (max 8) must appear in the title or description, any order
   topic: z.enum(TOPICS).optional(),
   country: z.string().max(100).optional(),
   city: z.string().max(100).optional(),
