@@ -71,7 +71,7 @@ api/                        # @urconnections/api: Express 5 + TypeScript. Dev: t
   src/modules/groups/groups.repository.ts  # list / getById / listByOwner / create / countCreatedInLastDay (DB clock) / getOwned / updateOwned (editable fields only) / deleteOwned
   src/modules/groups/groups.routes.ts      # GET list + detail (public); POST, PATCH, DELETE (requireAuth, owner only, others → 404); POST capped at GROUPS_PER_DAY = 10 per user per 24 h (429 group_limit)
   src/modules/groups/groups.routes.test.ts # HTTP layer with a fake repository: validation, 400/404, response shape
-  src/modules/groups/groups.db.test.ts     # real Postgres: every filter, search escaping, pagination, detail
+  src/modules/groups/groups.db.test.ts     # real Postgres: every filter, multi-word search, search escaping, pagination, detail
   src/modules/groups/groups.write.db.test.ts  # two users: create/edit/delete ownership, fixed link/platform, my groups
   src/modules/moderation/moderation.repository.ts  # report (transaction + FOR UPDATE: count open reports, hide at REPORTS_TO_HIDE) / reviewQueue / hide / restore / deleteGroup / adminEmails
   src/modules/moderation/reports.routes.ts # POST /api/groups/:id/reports (requireAuth + requireVerified, REPORTS_PER_DAY, emails admins on the 1st report and the auto-hide); REPORTS_TO_HIDE = 3
@@ -236,7 +236,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
 - **Dependency injection:** `createApp(deps)` receives things like `checkDatabase`, so tests use fakes and never need a database or an open port.
 - **Endpoints so far:**
   - `GET /api/health`
-  - `GET /api/groups?query&topic&country&city&platform&cursor&limit`: newest first, `{ items, nextCursor }`. limit 1–50 (default 20); bad values → 400 with `details`
+  - `GET /api/groups?query&topic&country&city&platform&cursor&limit`: newest first, `{ items, nextCursor }`. limit 1–50 (default 20); bad values → 400 with `details`. `query`: split into words (`searchWords`: whitespace, repeats dropped, max 8); **every** word must appear in the title or description (`ILIKE '%word%'`, `%`/`_` escaped), in any order and also inside a longer word: "math cairo" finds "Cairo math club", "calc" finds "Calculus"
   - `GET /api/groups/:id`: one group; unknown or malformed id → 404. Every group carries `open_count` ("N opened via UrConnections")
   - `POST /api/groups/:id/opens` → always 204 (no login; Origin check; 100/h per IP): sent when "Connect now" is clicked. Counts a signed-in visitor once per group ever (never the owner), a guest once per day by anonymous hash, at most 3 guests per network per group per day (`GUEST_OPENS_PER_NETWORK`); bots (by User-Agent) don't count. See "Opened via UrConnections" below
   - `POST /api/groups/:id/reports` `{ reason, note? }` → 204 (signed in + verified email; 400 own_group; 404 hidden or unknown; 429 report_limit after 10 a day; twice = counted once). The 3rd open report from different accounts hides the group

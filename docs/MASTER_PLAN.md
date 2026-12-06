@@ -258,7 +258,7 @@ Tokens (session, verify, reset) are random 32 bytes. **Only their SHA-256 hash i
 - **Done when:** production runs fully on your stack, and no Supabase code, keys, or project remain.
 
 ### Stage 17+ — Features on your own stack (optional, any order)
-~~Group members~~ → done as "opened via UrConnections" (real chat members can't be known; see the progress table) · "X groups in your city" social proof · ~~report-a-group plus a simple admin flag~~ (done, see the progress table) · theme toggle (R7) · ~~per-user creation limit~~ (done: 10 per 24 h, `GROUPS_PER_DAY`) · full-text search (`tsvector`) for better search results · "opened in the last 30 days" instead of an all-time total (one row per group per day, no personal data), so a dead group's number fades: only if real traffic shows it matters.
+~~Group members~~ → done as "opened via UrConnections" (real chat members can't be known; see the progress table) · "X groups in your city" social proof · ~~report-a-group plus a simple admin flag~~ (done, see the progress table) · theme toggle (R7) · ~~per-user creation limit~~ (done: 10 per 24 h, `GROUPS_PER_DAY`) · full-text search (`tsvector`) for better search results: **postponed** (owner, 2026-12-06): multi-word search was fixed with `ILIKE` per word instead (CODE_AUDIT notes); revisit with thousands of groups or a need for "best match first" · "opened in the last 30 days" instead of an all-time total (one row per group per day, no personal data), so a dead group's number fades: only if real traffic shows it matters.
 
 ---
 
