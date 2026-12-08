@@ -87,6 +87,11 @@ export default function SignupPage() {
           {t("auth.signup.signIn")}
         </Link>
       </p>
+      <p className="mt-4 text-center text-xs text-gray-500 dark:text-gray-400">
+        <Link to="/privacy" className="border-b border-current hover:text-accent">
+          {t("auth.signup.privacy")}
+        </Link>
+      </p>
     </AuthLayout>
   );
 }

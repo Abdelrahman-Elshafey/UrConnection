@@ -52,6 +52,7 @@ export default {
     register: "S'inscrire",
     copyright: "Copyright © {year} UrConnections. Tous droits réservés.",
     language: "Langue",
+    privacy: "Confidentialité",
   },
   notFound: {
     pageTitle: "Introuvable",
@@ -213,6 +214,7 @@ export default {
       dialogIntroEmail: "C'est irréversible. Pour confirmer, saisissez votre adresse e-mail ({email}).",
       confirm: "Supprimer définitivement",
       done: "Votre compte a été supprimé.",
+      privacy: "Ce que nous conservons",
     },
   },
   auth: {
@@ -235,6 +237,7 @@ export default {
       submit: "Créer un compte",
       haveAccount: "Vous avez déjà un compte\u00a0?",
       signIn: "Se connecter",
+      privacy: "Comment nous traitons vos données",
     },
     oauth: {
       google_unavailable: "La connexion avec Google n'est pas encore configurée sur ce serveur.",

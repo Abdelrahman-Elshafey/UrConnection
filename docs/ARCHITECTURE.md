@@ -224,6 +224,9 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         hooks/useReportGroup.ts · useReviewQueue.ts (staleTime 0) · useAdminAction.ts (hide/restore/delete → invalidate admin + groups)
         components/ReportGroupButton.tsx  # quiet "Report this group" on GroupDetail (not for the owner; guests get "Sign in to report"); ConfirmDialog with reason + optional note (reportGroupSchema)
         components/AdminPage.tsx      # /admin (lazy, loader requireAdmin): every reported or hidden group with its reports, the link as text; Restore / Dismiss, Hide / Keep hidden, Delete (asks first)
+      legal/
+        PrivacyPage.tsx               # /privacy (lazy, public): sections from privacyText.ts; links from the footer, sign-up and Delete account
+        privacyText.ts                # the page's text in en/it/de/fr (not in i18n/messages: keeps ~2 KB off the home page), CONTACT_EMAIL, OPERATOR, UPDATED
         api/avatarApi.ts              # uploadAvatar(file) = PUT multipart, removeAvatar() = DELETE; both return the updated user
         api/accountApi.ts             # deleteAccount({ confirmation }) = DELETE /api/users/me
         components/DeleteAccount.tsx  # the last /profile section + dialog (password, or email for Google-only accounts)
@@ -265,6 +268,7 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 │       ├── create             CreateGroupPage   lazy · loader: requireAuth  (no session → /login?next=/create)
 │       ├── profile            ProfilePage       lazy · loader: requireAuth
 │       ├── admin              AdminPage         lazy · loader: requireAdmin (no session → /login; not an admin → /)
+│       ├── privacy            PrivacyPage       lazy (public)
 │       └── *                  NotFound          (any other address)
 ├── "login"                LoginPage         lazy · loader: redirectIfAuth (signed in → ?next= or /)
 ├── "signup"               SignupPage        lazy · loader: redirectIfAuth

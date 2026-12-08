@@ -62,6 +62,7 @@ export const en = {
     register: "Register",
     copyright: "Copyright © {year} UrConnections. All rights reserved.",
     language: "Language",
+    privacy: "Privacy",
   },
   notFound: {
     pageTitle: "Not found",
@@ -231,6 +232,7 @@ export const en = {
       dialogIntroEmail: "This can't be undone. To confirm, type your email address ({email}).",
       confirm: "Delete for good",
       done: "Your account was deleted.",
+      privacy: "What we store",
     },
   },
   auth: {
@@ -253,6 +255,7 @@ export const en = {
       submit: "Create Account",
       haveAccount: "Already have an account?",
       signIn: "Sign in",
+      privacy: "How we handle your data",
     },
     // One per ?error= code the API sends back from Google sign-in (OAUTH_ERROR_MESSAGES).
     oauth: {
