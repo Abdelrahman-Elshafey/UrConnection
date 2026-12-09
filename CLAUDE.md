@@ -65,3 +65,4 @@ The owner's goal is **learning**: explain the *why* of each new concept while im
 - Match the existing code style: double quotes, pages/feature components as default exports, UI-kit components as named exports, hooks named `useX` in `features/<feature>/hooks`. A `.tsx` file exports only components (React fast refresh): helpers go in `.ts` files.
 - After changes, run `npm run lint` and `npm run build`.
 - When you fix an audit item, update its status in `docs/CODE_AUDIT.md`.
+- **Keep the privacy page true**: storing something new about people, or using a new outside service, means updating `web/src/features/legal/privacyText.ts` (all four languages) and its `UPDATED` date in the same PR.

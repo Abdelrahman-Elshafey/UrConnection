@@ -48,6 +48,7 @@ export default {
     register: "Registrati",
     copyright: "Copyright © {year} UrConnections. Tutti i diritti riservati.",
     language: "Lingua",
+    privacy: "Privacy",
   },
   notFound: {
     pageTitle: "Non trovato",
@@ -209,6 +210,7 @@ export default {
       dialogIntroEmail: "Non si può annullare. Per confermare, scrivi il tuo indirizzo email ({email}).",
       confirm: "Elimina per sempre",
       done: "Il tuo account è stato eliminato.",
+      privacy: "Cosa conserviamo",
     },
   },
   auth: {
@@ -231,6 +233,7 @@ export default {
       submit: "Crea account",
       haveAccount: "Hai già un account?",
       signIn: "Accedi",
+      privacy: "Come trattiamo i tuoi dati",
     },
     oauth: {
       google_unavailable: "L'accesso con Google non è ancora configurato su questo server.",

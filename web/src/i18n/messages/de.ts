@@ -51,6 +51,7 @@ export default {
     register: "Registrieren",
     copyright: "Copyright © {year} UrConnections. Alle Rechte vorbehalten.",
     language: "Sprache",
+    privacy: "Datenschutz",
   },
   notFound: {
     pageTitle: "Nicht gefunden",
@@ -213,6 +214,7 @@ export default {
       dialogIntroEmail: "Das kann nicht rückgängig gemacht werden. Gib zur Bestätigung deine E-Mail-Adresse ein ({email}).",
       confirm: "Endgültig löschen",
       done: "Dein Konto wurde gelöscht.",
+      privacy: "Was wir speichern",
     },
   },
   auth: {
@@ -235,6 +237,7 @@ export default {
       submit: "Konto erstellen",
       haveAccount: "Schon ein Konto?",
       signIn: "Anmelden",
+      privacy: "Wie wir mit deinen Daten umgehen",
     },
     oauth: {
       google_unavailable: "Die Anmeldung mit Google ist auf diesem Server noch nicht eingerichtet.",
