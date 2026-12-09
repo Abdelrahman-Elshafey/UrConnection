@@ -37,10 +37,20 @@ export interface UsersRepository {
    * so the caller can delete that object. undefined if the user doesn't exist.
    */
   setAvatarKey(id: string, key: string | null): Promise<{ user: User; previousKey: string | null } | undefined>;
+  /** The account's password hash (null: Google only), for re-checking it before a deletion. undefined: no such user. */
+  getPasswordHash(id: string): Promise<string | null | undefined>;
+  /**
+   * Deletes the account. The database removes everything linked to it in the same statement
+   * (`on delete cascade`, see the migrations): sessions, email links, the Google link, the
+   * user's groups with their opens and reports, the reports and opens the user sent.
+   * Returns what the caller still has to clean up outside the database, or undefined if the
+   * user didn't exist.
+   */
+  delete(id: string): Promise<{ email: string; avatarKey: string | null } | undefined>;
 }
 
 // SECURITY: password_hash is deliberately not in this list, so it can't end up in a response.
-export const USER_COLUMNS = [
+const USER_COLUMNS = [
   "id",
   "email",
   "display_name",
@@ -53,10 +63,16 @@ export const USER_COLUMNS = [
   "created_at",
 ] as const;
 
-/** The same columns as "users.id", ... for queries that join users with another table. */
-export const QUALIFIED_USER_COLUMNS = USER_COLUMNS.map((c) => `users.${c}` as const);
+/** Computed, not stored: only "has a password or not" ever leaves the database. */
+const HAS_PASSWORD = sql<boolean>`users.password_hash is not null`.as("has_password");
 
-export type UserRow = Pick<Selectable<UsersTable>, (typeof USER_COLUMNS)[number]>;
+/** What every query that returns a user selects: the columns plus has_password. */
+const USER_SELECTION = [...USER_COLUMNS, HAS_PASSWORD] as const;
+
+/** The same as "users.id", ... for queries that join users with another table. */
+export const QUALIFIED_USER_SELECTION = [...USER_COLUMNS.map((c) => `users.${c}` as const), HAS_PASSWORD] as const;
+
+export type UserRow = Pick<Selectable<UsersTable>, (typeof USER_COLUMNS)[number]> & { has_password: boolean };
 
 /** Database row → API shape (the shared User type). */
 export function toUser(row: UserRow): User {
@@ -70,6 +86,7 @@ export function toUser(row: UserRow): User {
     avatar_url: row.avatar_key ? mediaUrl(row.avatar_key) : null, // the DB stores the key; clients get a URL
     email_verified: row.email_verified_at !== null,
     is_admin: row.is_admin,
+    has_password: row.has_password,
     created_at: row.created_at.toISOString(),
   };
 }
@@ -79,7 +96,7 @@ export function createUsersRepository(db: Kysely<Database>): UsersRepository {
     async findForLogin(email) {
       const row = await db
         .selectFrom("users")
-        .select([...USER_COLUMNS, "password_hash"])
+        .select([...USER_SELECTION, "password_hash"])
         .where("email", "=", email) // citext column: case-insensitive comparison
         .executeTakeFirst();
       return row ? { ...toUser(row), password_hash: row.password_hash } : undefined;
@@ -87,7 +104,7 @@ export function createUsersRepository(db: Kysely<Database>): UsersRepository {
 
     async create(input) {
       try {
-        const row = await db.insertInto("users").values(input).returning(USER_COLUMNS).executeTakeFirstOrThrow();
+        const row = await db.insertInto("users").values(input).returning(USER_SELECTION).executeTakeFirstOrThrow();
         return toUser(row);
       } catch (err) {
         if ((err as { code?: string }).code === UNIQUE_VIOLATION) throw new EmailTakenError();
@@ -96,7 +113,7 @@ export function createUsersRepository(db: Kysely<Database>): UsersRepository {
     },
 
     async findByEmail(email) {
-      const row = await db.selectFrom("users").select(USER_COLUMNS).where("email", "=", email).executeTakeFirst();
+      const row = await db.selectFrom("users").select(USER_SELECTION).where("email", "=", email).executeTakeFirst();
       return row ? toUser(row) : undefined;
     },
 
@@ -106,7 +123,7 @@ export function createUsersRepository(db: Kysely<Database>): UsersRepository {
         // coalesce: keep the original verification time if it was already set
         .set((eb) => ({ email_verified_at: eb.fn.coalesce("email_verified_at", sql<Date>`now()`) }))
         .where("id", "=", id)
-        .returning(USER_COLUMNS)
+        .returning(USER_SELECTION)
         .executeTakeFirst();
       return row ? toUser(row) : undefined;
     },
@@ -125,7 +142,7 @@ export function createUsersRepository(db: Kysely<Database>): UsersRepository {
           .updateTable("users")
           .set({ avatar_key: key })
           .where("id", "=", id)
-          .returning(USER_COLUMNS)
+          .returning(USER_SELECTION)
           .executeTakeFirstOrThrow();
         return { user: toUser(row), previousKey: current.avatar_key };
       });
@@ -135,9 +152,22 @@ export function createUsersRepository(db: Kysely<Database>): UsersRepository {
       // Nothing to change: just return the current row (an UPDATE with no columns is invalid SQL).
       const row =
         Object.keys(patch).length === 0
-          ? await db.selectFrom("users").select(USER_COLUMNS).where("id", "=", id).executeTakeFirst()
-          : await db.updateTable("users").set(patch).where("id", "=", id).returning(USER_COLUMNS).executeTakeFirst();
+          ? await db.selectFrom("users").select(USER_SELECTION).where("id", "=", id).executeTakeFirst()
+          : await db.updateTable("users").set(patch).where("id", "=", id).returning(USER_SELECTION).executeTakeFirst();
       return row ? toUser(row) : undefined;
+    },
+
+    async getPasswordHash(id) {
+      const row = await db.selectFrom("users").select("password_hash").where("id", "=", id).executeTakeFirst();
+      return row?.password_hash;
+    },
+
+    async delete(id) {
+      // One statement: the row and (by cascade) everything that belongs to it go together, or
+      // nothing does. RETURNING hands back what's needed afterwards: the address for the
+      // goodbye email and the picture to remove from storage.
+      const row = await db.deleteFrom("users").where("id", "=", id).returning(["email", "avatar_key"]).executeTakeFirst();
+      return row ? { email: row.email, avatarKey: row.avatar_key } : undefined;
     },
   };
 }

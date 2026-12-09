@@ -243,6 +243,14 @@ SQL
 ```
 **Audit trail**: every admin action writes a log line with `"audit":true` (who, what, which group): `dc logs api | grep '"audit":true'`. Docker keeps logs only up to its size cap (server `daemon.json`), so this is recent history, not an archive.
 
+## 7. Privacy contact
+
+The privacy page (`/privacy`, text in `web/src/features/legal/privacyText.ts`) names the owner and gives an email address for questions about personal data, as GDPR requires. **Owner's choice (2026-12-08): the owner's own Gmail** (`CONTACT_EMAIL` in that file). It's public on the site, so expect some spam there.
+
+If you'd rather hide it later: **Cloudflare Email Routing** (free; the domain's DNS is already at Cloudflare) can receive mail for an address such as `privacy@aelshafey.com` and forward it to your inbox. Cloudflare dashboard → `aelshafey.com` → Email → Email Routing: confirm your inbox as the destination, create the address, accept the MX/TXT records it offers (they only receive mail; Resend sends from `send.aelshafey.com`), send a test mail. Then change `CONTACT_EMAIL` and the page's `UPDATED` date.
+
+**Keep the page true.** When the site stores something new or uses a new service, change `privacyText.ts` (all four languages) and its `UPDATED` date in the same PR.
+
 ## Learning resources
 
 The general server and networking resources (Linux, SSH, DNS, HTTPS, Docker) are listed in the server's repo (aelshafey-server, `docs/SERVER_SETUP.md`). For this app: [Docker Compose networking](https://docs.docker.com/compose/how-tos/networking/), [Caddy reverse_proxy and trusted proxies](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#defaults), [Express "trust proxy"](https://expressjs.com/en/guide/behind-proxies.html).

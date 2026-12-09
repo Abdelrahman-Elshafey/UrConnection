@@ -67,6 +67,11 @@ export default function Footer() {
               </li>
             </>
           )}
+          <li>
+            <Link to="/privacy" className={linkClass}>
+              {t("footer.privacy")}
+            </Link>
+          </li>
         </ul>
 
         <LanguageSelect />

@@ -82,6 +82,7 @@ const router = createBrowserRouter([
               { path: "create", loader: requireAuth, lazy: page(() => import("./features/groups/components/CreateGroupPage")) },
               { path: "profile", loader: requireAuth, lazy: page(() => import("./features/profile/components/ProfilePage")) },
               { path: "admin", loader: requireAdmin, lazy: page(() => import("./features/moderation/components/AdminPage")) },
+              { path: "privacy", lazy: page(() => import("./features/legal/PrivacyPage")) },
               // Any other address: a real "not found" page instead of a blank screen.
               { path: "*", element: <PageNotFound /> },
             ],

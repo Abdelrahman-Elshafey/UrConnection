@@ -11,6 +11,7 @@ import { useUser } from "../../auth/hooks/useUser";
 import DeleteGroupDialog from "../../groups/components/DeleteGroupDialog";
 import GroupCard from "../../groups/components/GroupCard";
 import { useMyGroups } from "../../groups/hooks/useMyGroups";
+import DeleteAccount from "./DeleteAccount";
 import ProfileAvatar from "./ProfileAvatar";
 import ProfileDetails from "./ProfileDetails";
 
@@ -31,7 +32,7 @@ function SectionIntro({ title, children }: { title: string; children: string }) 
  */
 const GROUPS_STEP = 8;
 
-/** /profile: your account details and the groups you created. */
+/** /profile: your account details, the groups you created, and deleting the account. */
 export default function ProfilePage() {
   const { data: user, isLoading } = useUser();
   const { data: groups, isLoading: isGroupsLoading } = useMyGroups(!!user);
@@ -93,6 +94,14 @@ export default function ProfilePage() {
               </ButtonLink>
             </div>
           )}
+        </section>
+
+        {/* Last on the page, away from everyday actions: the one step that can't be undone. */}
+        <section className="mt-16 grid grid-cols-1 gap-10 border-t border-black/5 pt-16 dark:border-white/10 lg:grid-cols-3">
+          <SectionIntro title={t("profile.delete.title")}>{t("profile.delete.intro")}</SectionIntro>
+          <div className={cx("rounded-[40px] p-10 md:p-16 lg:col-span-2", glassPanel)}>
+            <DeleteAccount user={user} groupCount={groups?.length ?? 0} />
+          </div>
         </section>
       </div>
 

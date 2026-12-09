@@ -95,7 +95,7 @@ api/                        # @urconnections/api: Express 5 + TypeScript. Dev: t
   src/modules/auth/auth.db.test.ts         # full flow with real Postgres + argon2 (cookie flags, hashing, 409/401/429, expiry)
   src/modules/auth/emailFlows.db.test.ts   # verify + reset with a fake mailer: one-time, expiry, cancel, no enumeration, sign-out
   src/modules/users/users.repository.ts    # findForLogin / create (EmailTakenError) / findByEmail / markEmailVerified / setPasswordHash / updateProfile / setAvatarKey (FOR UPDATE, returns the old key); USER_COLUMNS never include password_hash; avatar_url = mediaUrl(avatar_key)
-  src/modules/users/users.routes.ts        # PATCH /api/users/me + GET /me/groups + PUT/DELETE /me/avatar (multer memory, 5 MB, 20/h per user; put new → set key → delete old)
+  src/modules/users/users.routes.ts        # PATCH /api/users/me + GET /me/groups + PUT/DELETE /me/avatar (multer memory, 5 MB, 20/h per user; put new → set key → delete old) + DELETE /me (account, password again; emails.ts)
   src/modules/users/avatarImage.ts         # toAvatarWebp: real format must be jpeg/png/webp (no SVG), ≤50M pixels, rotate + 512×512 cover + WebP, EXIF dropped
   src/modules/users/avatarImage.test.ts    # no DB: formats in, SVG/HTML/GIF/corrupt out, EXIF removed
   src/modules/users/avatar.db.test.ts      # real Postgres + fake storage: upload, replace (old object deleted), SVG/HTML as .png, 413, 401/403, delete
@@ -224,7 +224,13 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
         hooks/useReportGroup.ts · useReviewQueue.ts (staleTime 0) · useAdminAction.ts (hide/restore/delete → invalidate admin + groups)
         components/ReportGroupButton.tsx  # quiet "Report this group" on GroupDetail (not for the owner; guests get "Sign in to report"); ConfirmDialog with reason + optional note (reportGroupSchema)
         components/AdminPage.tsx      # /admin (lazy, loader requireAdmin): every reported or hidden group with its reports, the link as text; Restore / Dismiss, Hide / Keep hidden, Delete (asks first)
+      legal/
+        PrivacyPage.tsx               # /privacy (lazy, public): sections from privacyText.ts; links from the footer, sign-up and Delete account
+        privacyText.ts                # the page's text in en/it/de/fr (not in i18n/messages: keeps ~2 KB off the home page), CONTACT_EMAIL, OPERATOR, UPDATED
         api/avatarApi.ts              # uploadAvatar(file) = PUT multipart, removeAvatar() = DELETE; both return the updated user
+        api/accountApi.ts             # deleteAccount({ confirmation }) = DELETE /api/users/me
+        components/DeleteAccount.tsx  # the last /profile section + dialog (password, or email for Google-only accounts)
+        hooks/useDeleteAccount.ts     # on success: switchUser(null), toast, home
         hooks/useAvatar.ts            # useUploadAvatar, useRemoveAvatar → the returned user goes into ['session'] (useSetUser)
         hooks/useUpdateProfile.ts     # PATCH /api/users/me → setQueryData(SESSION_QUERY_KEY, user)
 ```
@@ -244,6 +250,7 @@ web/                        # the React app (Vite), 100% TypeScript (allowJs off
   - `POST /api/auth/register` → 201 `{ user }` + session cookie (409 email_taken, 400 policy) · `POST /api/auth/login` → 200 `{ user }` (401 invalid_credentials, 429) · `POST /api/auth/logout` → 204 · `GET /api/auth/me` → `{ user | null }` (no-store)
   - `PATCH /api/users/me` → `{ user }` (401 without a session; a city outside its country → 400) · `GET /api/users/me/groups` → `{ items }`
   - `PUT /api/users/me/avatar` (multipart field `avatar`) → `{ user }` (400 invalid_image / invalid_upload, 413 file_too_large, 429) · `DELETE /api/users/me/avatar` → `{ user }`
+  - `DELETE /api/users/me` `{ confirmation }` (the password; the email for an account without one) → 204, cookie cleared (403 wrong_password / wrong_email, 5 wrong per hour then 429). Removes the account and, by cascade, everything of it (below); then the picture and a goodbye email
   - `POST /api/auth/verify-email/request` (session) → 204 · `POST /api/auth/verify-email` `{ token }` → 204 (400 invalid_token) · `POST /api/auth/forgot-password` `{ email }` → always 202 `{ message }` · `POST /api/auth/reset-password` `{ token, password }` → 204, all sessions ended
   - `POST /api/groups` → 201 group (owner = session user; a body `user_id` is ignored; **403 email_not_verified** without a verified email; country from the list and a city of that country, else 400) · `PATCH /api/groups/:id` → group (title, description, topic, country, city; meeting_link/platform → 400) · `DELETE /api/groups/:id` → 204. Writes need a session (401). **Not your group → 404**, the same as a missing one. At most 10 new groups per user in 24 hours, counted in the DB: the 11th → **429 group_limit**.
 - **Pagination:** cursor = id of the last item. uuidv7 ids sort by creation time, so the next page is `where id < cursor order by id desc limit n+1` (the extra row says whether more exist).
@@ -261,6 +268,7 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 │       ├── create             CreateGroupPage   lazy · loader: requireAuth  (no session → /login?next=/create)
 │       ├── profile            ProfilePage       lazy · loader: requireAuth
 │       ├── admin              AdminPage         lazy · loader: requireAdmin (no session → /login; not an admin → /)
+│       ├── privacy            PrivacyPage       lazy (public)
 │       └── *                  NotFound          (any other address)
 ├── "login"                LoginPage         lazy · loader: redirectIfAuth (signed in → ?next= or /)
 ├── "signup"               SignupPage        lazy · loader: redirectIfAuth
@@ -304,7 +312,7 @@ RootLayout (no path)                    errorElement: RouteError (full page)
 
 0003 also adds `users.is_admin` (default false, set only by hand: SERVER_SETUP §6) and `groups.hidden_at` + `hidden_by` (null = visible; `hidden_by` null = hidden by the reports).
 
-All foreign keys are `on delete cascade`: deleting a user deletes their groups, sessions, tokens, OAuth links and "opened" rows (the groups' counts stay).
+All foreign keys are `on delete cascade` (except `hidden_by` / `resolved_by`: set null): deleting a user (`DELETE /api/users/me`) deletes their groups, sessions, tokens, OAuth links, reports and "opened" rows (the groups' counts stay). The user's JSON has `has_password` (computed, never the hash).
 
 **"Opened via UrConnections" (Stage 17, migration 0002).** We can't know a chat's real members (they're on WhatsApp, Discord, …), so a group shows how many different people opened its link *from our site*, labelled exactly that way, and shown only from 3 on (`OPEN_COUNT_SHOWN_FROM`, card and detail page: "1 opened" discourages and can point at one friend). One SQL statement per click (a CTE: insert the "opened" row `on conflict do nothing`, raise `groups.open_count` only if a row was added) keeps the count atomic and free to read. Guests have no cookie: they're recognised for one UTC day by `HMAC(salt, IP + User-Agent)`, with a random salt that lives only in the API's memory and changes daily, so the stored hashes can't be turned back into IPs (not even from backups) and nobody is followed across days. On top, a guest's **browser** remembers the groups it already counted (`ur_opened_groups` in localStorage, group ids only, never sent; `utils/groupOpens.ts`) and doesn't send those again, so a regular who uses our card as a bookmark counts once, like an account. Trade-offs, accepted by the owner: a guest who clears their storage can count again after a day or an API restart, and someone faking browsers gets at most 3 counts per network per group per day; the total never shrinks (a 30-day window is a later idea, MASTER_PLAN).
 **Reports and admins (Stage 17, migration 0003).** Signed-in accounts with a verified email report a group (a reason, an optional note). The **3rd open report from different accounts hides it at once** (`REPORTS_TO_HIDE`), and it **stays hidden until an admin restores or deletes it**; editing doesn't bring it back. Each report runs in one transaction that locks the group's row (`SELECT … FOR UPDATE`), so reports arriving at the same moment are counted one after another: without the lock the race test failed 1 run in 3. Hiding is a *soft delete* (`hidden_at`), so a wrong decision can be undone. Admins are marked only by hand in the database; the API checks `is_admin` (read with the session on every request) through `requireAdmin`, and answers everyone else 404, so the admin area doesn't reveal itself. The browser's `/admin` route and Admin link are only convenience. Every hidden group stays in the admin's list until it's restored or deleted. Admins are emailed on a group's first report and on an automatic hide; each admin action writes an audit line to the log. The owner sees "Hidden" on their card and a notice on the group page, never who reported it.
