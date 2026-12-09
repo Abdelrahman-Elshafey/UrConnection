@@ -17,7 +17,7 @@ export const CONTACT_EMAIL = "bodynody1@gmail.com";
 /** Who runs the site (the "controller" in GDPR terms). */
 export const OPERATOR = "A. Elshafey";
 /** The day this text last changed (YYYY-MM-DD). */
-export const UPDATED = "2026-12-08";
+export const UPDATED = "2026-12-09";
 
 export interface PrivacySection {
   heading: string;
@@ -83,9 +83,9 @@ const en: PrivacyText = {
     },
     services: {
       heading: "Services we use",
-      paragraphs: ["We don't sell your data or share it with anyone else."],
+      paragraphs: ["We don't sell your data or share it with anyone else. Some of these services are outside the EU (Singapore, and mainly the United States)."],
       items: [
-        "OVHcloud rents us the server where the site and its database run.",
+        "OVHcloud rents us the server where the site and its database run. The server is in Singapore, outside the EU; OVHcloud covers this with the EU's standard contractual clauses.",
         "Resend delivers our emails (confirming your address, resetting your password, telling you an account was deleted). It keeps delivery logs for 30 days.",
         "Cloudflare runs our domain's address book (DNS) and keeps our backup copies.",
         "Google, only if you sign in with Google.",
@@ -97,6 +97,7 @@ const en: PrivacyText = {
       items: [
         "Your account and everything in it: until you delete the account. Deleting removes it at once, together with your groups and picture, and signs you out on every device.",
         "Backup copies, made in case the server breaks: up to 14 days on our server and 30 days at Cloudflare. After that they're deleted too, including pictures you replaced or removed.",
+        "Our host's automatic copy of the whole server: 24 hours, then the next day's copy replaces it.",
         "Sign-in records: until you sign out, or 30 days without a visit.",
         "Server logs: until newer lines replace them.",
       ],
@@ -169,9 +170,9 @@ const it: PrivacyText = {
     },
     services: {
       heading: "Servizi che usiamo",
-      paragraphs: ["Non vendiamo i tuoi dati e non li condividiamo con nessun altro."],
+      paragraphs: ["Non vendiamo i tuoi dati e non li condividiamo con nessun altro. Alcuni di questi servizi si trovano fuori dall'UE (a Singapore e soprattutto negli Stati Uniti)."],
       items: [
-        "OVHcloud ci affitta il server su cui girano il sito e il suo database.",
+        "OVHcloud ci affitta il server su cui girano il sito e il suo database. Il server si trova a Singapore, fuori dall'UE; OVHcloud lo tutela con le clausole contrattuali standard dell'UE.",
         "Resend consegna le nostre email (conferma dell'indirizzo, reimpostazione della password, avviso di account eliminato). Conserva i registri di consegna per 30 giorni.",
         "Cloudflare gestisce la rubrica del nostro dominio (DNS) e custodisce le nostre copie di backup.",
         "Google, solo se accedi con Google.",
@@ -183,6 +184,7 @@ const it: PrivacyText = {
       items: [
         "Il tuo account e tutto ciò che contiene: finché non elimini l'account. L'eliminazione è immediata, insieme ai tuoi gruppi e alla tua foto, ed esci da tutti i dispositivi.",
         "Copie di backup, fatte nel caso il server si guasti: fino a 14 giorni sul nostro server e 30 giorni presso Cloudflare. Poi vengono eliminate anche quelle, comprese le foto che hai sostituito o rimosso.",
+        "La copia automatica dell'intero server fatta dal nostro hosting: 24 ore, poi la sostituisce quella del giorno dopo.",
         "Dati di accesso: finché non esci, o dopo 30 giorni senza visite.",
         "Log del server: finché righe più recenti non li sostituiscono.",
       ],
@@ -255,9 +257,9 @@ const de: PrivacyText = {
     },
     services: {
       heading: "Dienste, die wir nutzen",
-      paragraphs: ["Wir verkaufen deine Daten nicht und geben sie an niemanden sonst weiter."],
+      paragraphs: ["Wir verkaufen deine Daten nicht und geben sie an niemanden sonst weiter. Einige dieser Dienste sitzen außerhalb der EU (in Singapur und vor allem in den USA)."],
       items: [
-        "OVHcloud vermietet uns den Server, auf dem die Seite und ihre Datenbank laufen.",
+        "OVHcloud vermietet uns den Server, auf dem die Seite und ihre Datenbank laufen. Der Server steht in Singapur, außerhalb der EU; OVHcloud sichert das mit den Standardvertragsklauseln der EU ab.",
         "Resend stellt unsere E-Mails zu (Adresse bestätigen, Passwort zurücksetzen, Hinweis auf ein gelöschtes Konto). Es bewahrt Zustellprotokolle 30 Tage auf.",
         "Cloudflare betreibt das Adressbuch unserer Domain (DNS) und bewahrt unsere Sicherungskopien auf.",
         "Google, nur wenn du dich mit Google anmeldest.",
@@ -269,6 +271,7 @@ const de: PrivacyText = {
       items: [
         "Dein Konto und alles darin: bis du das Konto löschst. Das Löschen wirkt sofort, zusammen mit deinen Gruppen und deinem Bild, und meldet dich auf allen Geräten ab.",
         "Sicherungskopien für den Fall, dass der Server ausfällt: bis zu 14 Tage auf unserem Server und 30 Tage bei Cloudflare. Danach werden auch sie gelöscht, einschließlich ersetzter oder entfernter Bilder.",
+        "Die automatische Kopie des ganzen Servers bei unserem Hoster: 24 Stunden, dann ersetzt sie die Kopie des nächsten Tages.",
         "Anmeldedaten: bis du dich abmeldest, oder nach 30 Tagen ohne Besuch.",
         "Server-Logs: bis neuere Zeilen sie ersetzen.",
       ],
@@ -341,9 +344,9 @@ const fr: PrivacyText = {
     },
     services: {
       heading: "Les services que nous utilisons",
-      paragraphs: ["Nous ne vendons pas vos données et ne les partageons avec personne d'autre."],
+      paragraphs: ["Nous ne vendons pas vos données et ne les partageons avec personne d'autre. Certains de ces services se trouvent hors de l'UE (à Singapour, et surtout aux États-Unis)."],
       items: [
-        "OVHcloud nous loue le serveur sur lequel tournent le site et sa base de données.",
+        "OVHcloud nous loue le serveur sur lequel tournent le site et sa base de données. Le serveur se trouve à Singapour, hors de l'UE ; OVHcloud encadre ce transfert par les clauses contractuelles types de l'UE.",
         "Resend distribue nos e-mails (confirmation de votre adresse, réinitialisation du mot de passe, avis de suppression du compte). Il conserve les journaux d'envoi 30 jours.",
         "Cloudflare gère l'annuaire de notre domaine (DNS) et conserve nos copies de sauvegarde.",
         "Google, seulement si vous vous connectez avec Google.",
@@ -355,6 +358,7 @@ const fr: PrivacyText = {
       items: [
         "Votre compte et tout ce qu'il contient : jusqu'à ce que vous le supprimiez. La suppression est immédiate, avec vos groupes et votre photo, et vous déconnecte de tous vos appareils.",
         "Les copies de sauvegarde, faites au cas où le serveur tomberait en panne : jusqu'à 14 jours sur notre serveur et 30 jours chez Cloudflare. Ensuite elles sont supprimées aussi, y compris les photos que vous avez remplacées ou retirées.",
+        "La copie automatique de tout le serveur faite par notre hébergeur : 24 heures, puis la copie du lendemain la remplace.",
         "Les données de connexion : jusqu'à ce que vous vous déconnectiez, ou après 30 jours sans visite.",
         "Les journaux du serveur : jusqu'à ce que des lignes plus récentes les remplacent.",
       ],
